@@ -1,3 +1,4 @@
+from contextlib import closing
 import hashlib
 from pathlib import Path
 import sqlite3
@@ -18,7 +19,7 @@ from startup_policy import login_plan
 
 class FoundationIntegration(unittest.TestCase):
     def test_snapshot_manifest_restore_and_migration(self):
-        with tempfile.TemporaryDirectory() as temp, sqlite3.connect(":memory:") as db:
+        with tempfile.TemporaryDirectory() as temp, closing(sqlite3.connect(":memory:")) as db:
             root = Path(temp)
             db.execute("CREATE TABLE data (value TEXT)")
             db.execute("INSERT INTO data VALUES ('synthetic')")
@@ -35,7 +36,7 @@ class FoundationIntegration(unittest.TestCase):
             self.assertEqual(plan["references_only"], 1)
             self.assertFalse(plan["restore_allowed"])
             restore_snapshot(root / "backup.sqlite", root / "recovered.sqlite", digest)
-            with sqlite3.connect(root / "recovered.sqlite") as recovered:
+            with closing(sqlite3.connect(root / "recovered.sqlite")) as recovered:
                 self.assertEqual(recovered.execute("SELECT value FROM data").fetchall(), [("synthetic",)])
 
     def test_untrusted_catalog_never_activates(self):
@@ -45,7 +46,7 @@ class FoundationIntegration(unittest.TestCase):
         result = review_record(dict(id="sample", version="1.0.0", platform="linux-x64",
             artifact_sha256=digest, evidence={key: "b"*64 for key in REQUIRED}))
         self.assertFalse(result["execution_allowed"])
-        with sqlite3.connect(":memory:") as db:
+        with closing(sqlite3.connect(":memory:")) as db:
             initialize(db)
             self.assertEqual(switch(db, "sample", -1, digest, trusted=frozenset(),
                 revoked=frozenset(), verified=frozenset()), "hold")
