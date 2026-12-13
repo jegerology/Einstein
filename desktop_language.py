@@ -16,6 +16,9 @@ _EN.update({
  '备份与恢复':'Backup and restore','未执行':'Not invoked','当前界面不启动备份或恢复':'This view does not start backup or restore',
  '实际 NAS 验收尚未完成':'Actual NAS acceptance pending',
 })
+_EN.update({'检测本地模型':'Detect local models','已报告':'Reported','探测超时':'Probe timed out',
+ '响应无效':'Invalid response','探测进程不可用':'Probe worker unavailable','正在探测':'Probing',
+ '模型信息由服务声明，未经身份验证':'Provider declaration; identity unverified','摘要已报告':'Digest reported'})
 
 
 def effective_language(value):
