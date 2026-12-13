@@ -20,7 +20,11 @@ _LABELS = {
 }
 
 
-def view_rows(report,language='zh-CN'):
+PAGES=(('overview','系统总览'),('tasks','任务中心'),('components','组件中心'),
+       ('ai','AI 中心'),('ecosystem','生态应用'),('backup','备份迁移'),('settings','系统设置'))
+
+
+def view_rows(report,language='zh-CN',page='overview'):
     """Convert the trusted local status contract to a small Chinese view."""
     def label(status):
         return tr(_LABELS.get(status,'未知状态'),language)
@@ -31,18 +35,33 @@ def view_rows(report,language='zh-CN'):
     components=report['components']
     settings=workspace['settings']
     tasks=workspace['tasks']
-    rows=[(t('核心'),label(foundation['core']),t('基础状态，不代表生产验收')),
-          (t('设置'),label(settings['status']),''),
-          (t('任务历史'),label(tasks['status']),''),
-          (t('组件'),label(components['state']),'')]
-    if settings['status']=='available':
+    if page not in dict(PAGES):
+        raise ValueError('unknown page')
+    if page in ('ai','ecosystem','backup'):
+        notices={
+            'ai': [('本地模型','未探测','当前界面不发起推理'),('AI 调度','未连接','执行入口尚未接入界面')],
+            'ecosystem': [('统一协议 V0.1','已纳入候选','兼容性不代表授权'),('应用连接','未连接','当前界面不建立应用通信')],
+            'backup': [('备份与恢复','未执行','当前界面不启动备份或恢复'),('NAS','未探测','实际 NAS 验收尚未完成')],
+        }
+        return [tuple(t(v) for v in row) for row in notices[page]]
+    rows=[]
+    if page=='overview':
+        rows.append((t('核心'),label(foundation['core']),t('基础状态，不代表生产验收')))
+    if page in ('overview','settings'):
+        rows.append((t('设置'),label(settings['status']),''))
+    if page in ('overview','tasks'):
+        rows.append((t('任务历史'),label(tasks['status']),''))
+    if page in ('overview','components'):
+        rows.append((t('组件'),label(components['state']),''))
+    if page in ('overview','settings') and settings['status']=='available':
         v=settings['values']
         rows.append((t('界面偏好'),str(v['theme']),f"{v['language']} / {v['scale']}%"))
-    if tasks['status']=='available':
+    if page in ('overview','tasks') and tasks['status']=='available':
         for task in tasks['recent'][:20]:
             rows.append((t('任务 / ')+task['job'],label(task['state']),tr('记录槽位 ',language)+str(task['slot'])))
-    for c in components['components'][:128]:
-        rows.append((t('组件 / ')+c['id'],label(c['status']),''))
+    if page in ('overview','components'):
+        for c in components['components'][:128]:
+            rows.append((t('组件 / ')+c['id'],label(c['status']),''))
     return rows
 
 
@@ -82,10 +101,9 @@ def load_window_into(output,directory,registry):
         report=read_report(directory,registry)
         settings=report['workspace']['settings']
         values=settings.get('values')
-        language=effective_language(values['language']) if values is not None else 'zh-CN'
-        output.put_nowait(('ok',view_rows(report,language),values))
+        output.put_nowait(('ok',report,values))
     except Exception:
-        output.put_nowait(('error',[],None))
+        output.put_nowait(('error',None,None))
 
 
 def build_window(directory,registry=None):
@@ -94,8 +112,8 @@ def build_window(directory,registry=None):
     from desktop_appearance import Appearance
     root=tk.Tk()
     root.title('Einstein | 本地管理中心')
-    root.geometry('820x520')
-    root.minsize(520,320)
+    root.geometry('1040x640')
+    root.minsize(720,400)
     frame=ttk.Frame(root,padding=16)
     frame.pack(fill='both',expand=True)
     root._einstein_title_font=font.nametofont('TkDefaultFont',root=root).copy()
@@ -109,12 +127,22 @@ def build_window(directory,registry=None):
     bar.pack(fill='x')
     notice=tk.StringVar(value='未读取')
     ttk.Label(bar,textvariable=notice).pack(side='left')
-    table=ttk.Treeview(frame,columns=('item','state','details'),show='headings',height=14)
+    content=ttk.Frame(frame)
+    content.pack(fill='both',expand=True,pady=(10,0))
+    nav=ttk.Frame(content,padding=(0,0,12,0))
+    nav.pack(side='left',fill='y')
+    panel=ttk.Frame(content)
+    panel.pack(side='left',fill='both',expand=True)
+    page_title=ttk.Label(panel,text='系统总览',font=root._einstein_title_font)
+    page_title.pack(anchor='w',pady=(0,8))
+    table_frame=ttk.Frame(panel)
+    table_frame.pack(fill='both',expand=True)
+    table=ttk.Treeview(table_frame,columns=('item','state','details'),show='headings',height=14)
     for key,title,width in (('item','项目',220),('state','状态',250),('details','说明',280)):
         table.heading(key,text=title)
         table.column(key,width=width,minwidth=90)
     # Table and scrollbar use the same parent (frame).
-    scroll=ttk.Scrollbar(frame,orient='vertical',command=table.yview)
+    scroll=ttk.Scrollbar(table_frame,orient='vertical',command=table.yview)
     table.configure(yscrollcommand=scroll.set)
     scroll.pack(side='right',fill='y',pady=8)
     table.pack(side='left',fill='both',expand=True,pady=8)
@@ -122,6 +150,28 @@ def build_window(directory,registry=None):
     busy=False
     refresh_again=False
     language='zh-CN'
+    current_page='overview'
+    last_report=None
+    nav_buttons={}
+    def render_page():
+        page_title.configure(text=tr(dict(PAGES)[current_page],language))
+        children=table.get_children()
+        if children:
+            table.delete(*children)
+        if last_report is not None:
+            for row in view_rows(last_report,language,current_page):
+                table.insert('','end',values=row)
+        for key,button in nav_buttons.items():
+            button.configure(state='disabled' if key==current_page else 'normal')
+    def select_page(key):
+        nonlocal current_page
+        current_page=key
+        render_page()
+    for key,label in PAGES:
+        button=ttk.Button(nav,text=label,command=lambda k=key:select_page(k),width=16)
+        button.pack(fill='x',pady=(0,6))
+        nav_buttons[key]=button
+    root._einstein_nav=nav_buttons
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -130,18 +180,16 @@ def build_window(directory,registry=None):
             table.heading(key,text=tr(text,language))
         refresh.configure(text=tr('刷新',language))
         edit_button.configure(text=tr('界面偏好',language))
+        for key,label in PAGES:
+            nav_buttons[key].configure(text=tr(label,language))
     def poll():
-        nonlocal busy,refresh_again,language
+        nonlocal busy,refresh_again,language,last_report
         try:
-            state,rows,values=pending.get_nowait()
+            state,report,values=pending.get_nowait()
         except queue.Empty:
             root.after(100,poll)
             return
-        children=table.get_children()
-        if children:
-            table.delete(*children)
-        for row in rows:
-            table.insert('','end',values=row)
+        last_report=report
         message='读取完成（仅状态）' if state=='ok' else '读取失败，请手动刷新'
         if values is not None:
             language=effective_language(values['language'])
@@ -150,6 +198,7 @@ def build_window(directory,registry=None):
                 appearance.apply(values['theme'],values['scale'])
             except (ValueError,tk.TclError):
                 message='状态已读取，外观应用失败'
+        render_page()
         notice.set(tr(message,language))
         busy=False
         refresh.configure(state='normal')
