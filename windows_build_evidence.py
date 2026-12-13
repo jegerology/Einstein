@@ -21,7 +21,7 @@ CANDIDATES=(
     ('packaging','25.0','packaging-25.0-py3-none-any.whl'),
     ('pefile','2023.2.7','pefile-2023.2.7-py3-none-any.whl'),
     ('pywin32-ctypes','0.2.3','pywin32_ctypes-0.2.3-py3-none-any.whl'),
-    ('setuptools','80.9.0','setuptools-80.9.0-py3-none-any.whl'),
+    ('setuptools','84.2.1','setuptools-84.2.1-py3-none-any.whl'),
 )
 MAX_WHEEL=32*1024*1024
 
@@ -95,6 +95,18 @@ def wheel_metadata(data,name,version):
 
 def collect():
     entries=[]
+    audited={}
+    def audit(name,version,meta=None):
+        key=(name.lower().replace('_','-'),version)
+        if key not in audited:
+            if meta is None:
+                import re
+                if not re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',name) or not re.fullmatch(r'[A-Za-z0-9_.+-]{1,64}',version):
+                    raise ValueError('invalid nested identity')
+                meta=json.loads(fetch(f'https://pypi.org/pypi/{name}/{version}/json','pypi.org',4*1024*1024))
+            if type(meta.get('vulnerabilities')) is not list:
+                raise ValueError('missing advisory evidence')
+            audited[key]=sorted(str(v['id']) for v in meta['vulnerabilities'] if not v.get('withdrawn'))
     for name,version,filename in CANDIDATES:
         print(f'Collecting {name} {version}',flush=True)
         endpoint=f'https://pypi.org/pypi/{name}/{version}/json'
@@ -104,12 +116,18 @@ def collect():
         sha=hashlib.sha256(data).hexdigest()
         if len(data)!=item['size'] or sha!=item['digests']['sha256']:
             raise ValueError('official wheel digest mismatch')
+        info=wheel_metadata(data,name,version)
+        audit(name,version,meta)
+        for item_nested in info['nested_metadata']:
+            audit(item_nested['name'],item_nested['version'])
         entries.append({'name':name,'version':version,'filename':filename,'source':item['url'],
                         'metadata_source':endpoint,'size':len(data),'sha256':sha,
-                        **wheel_metadata(data,name,version)})
+                        **info})
     return {'schema':1,'status':'evidence-collected-not-approved','target':'windows-x86_64',
             'package_count':len(entries),'installed':False,'executed':False,'release_allowed':False,
-            'dependency_closure_reviewed':False,'packages':entries}
+            'dependency_closure_reviewed':False,'packages':entries,
+            'advisory_check':[{'name':k[0],'version':k[1],'advisories':v} for k,v in sorted(audited.items())],
+            'advisory_hold':any(audited.values())}
 
 
 def main():
