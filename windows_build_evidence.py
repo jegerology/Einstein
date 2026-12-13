@@ -15,8 +15,8 @@ from urllib.parse import urlsplit
 import zipfile
 
 CANDIDATES=(
-    ('pyinstaller','6.16.0','pyinstaller-6.16.0-py3-none-win_amd64.whl'),
-    ('pyinstaller-hooks-contrib','2025.8','pyinstaller_hooks_contrib-2025.8-py3-none-any.whl'),
+    ('pyinstaller','6.22.3','pyinstaller-6.22.3-py3-none-win_amd64.whl'),
+    ('pyinstaller-hooks-contrib','2026.11','pyinstaller_hooks_contrib-2026.11-py3-none-any.whl'),
     ('altgraph','0.17.4','altgraph-0.17.4-py2.py3-none-any.whl'),
     ('packaging','25.0','packaging-25.0-py3-none-any.whl'),
     ('pefile','2023.2.7','pefile-2023.2.7-py3-none-any.whl'),
