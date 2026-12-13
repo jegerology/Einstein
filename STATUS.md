@@ -1,13 +1,8 @@
-# Foundation V2 — integrated candidate
-Parent #33 fixed commit 1465dd32a9fc706a763e73e0ba1743ad31a4a43b: [run 49071683631](https://github.com/jegerology/Einstein/actions/runs/49071683631) Linux 172/172, Windows 164 passed + 8 Linux-only skips. Linux real restic and adapter generated-data drills passed. Those results refer to the parent, not this new candidate. New full regression pending.
+# Foundation V3 — unified source-trial candidate
+Fixed parent #43 d2b82b056886375c34c8820dca8cc4ce9ec29051 passed run 49076063704: Linux 235/235, Windows 227 passed +8 Linux-only skips; actual Windows Tk theme, scale, reset and edit smoke and Linux real restic drills passed. Linux GUI skipped for missing Tk or virtual display. #41 at 7f201a74e1cc5cde6740a49edb939dd05e58fd3d passed its Python conformance run 49073963962. Five added files copied unchanged; integrated CI checks canonical Git blob identities. New full V3 tests pending.
 
-## Scope
-- Core smoke, input/protocol boundaries, explicit settings and durable task history, startup/check planning.
-- Host-owned snapshots, manifest validation, independent SQLite recovery, NAS destination and migration planning; optional local Linux restic reference adapter.
-- Component metadata, evidence gates, content-addressed fixture store, CAS activation, fixture rollback, read-only component diagnostics.
-- Optional app/SSH contract references, local Ollama discovery reference; no production service.
-- Unified read-only workbench view. Newly initialized candidate workspace includes activation metadata. Existing candidate databases lacking that table are reported unavailable; no automatic migration. Registry is an explicitly supplied reviewed policy snapshot, not a trust authority. No implicit component enumeration, execution, setup or repair.
-- Previous drafts #1–#33 preserved as provenance. Integrated branch is proposed directly against main, not a claim of release or independent reviewer approval.
+## Candidate scope
+Core and bounded contracts; preferences, history and startup planning; SQLite copy-only recovery and migration; NAS destination preflight; actual local Linux restic reference; reviewed synthetic component store, rollback, diagnostics and disposable Python environment isolation; optional local loopback AI inference and explicit queue dispatch with synthetic HTTP, not production AI; optional Tk desktop with manual preferences, theme/font scaling, local workspace lock; explicit English/Chinese main-window switching on refresh and dialog language at opening. System language currently falls back to Chinese. Unified explicit init/status/desktop source entry. Canonical ecosystem registry and ownership vectors are declarations only, not authentication or service connection. Prior drafts retained for provenance. This candidate targets main without merging it.
 
-## Still held
-Production security and OS isolation, arbitrary plugins/dependency installation, authenticated IPC, real NAS/Windows restic, actual OS autostart, production local AI, GUI, packaged install, safe schema migration, distribution/license review. No user data. No paid runners. No main merge until review.
+## Remaining gates
+Production auth, IPC, resource controls, arbitrary plugin installation and OS security isolation, actual NAS and Windows restic, real Ollama inference, OS login registration, background scheduler and tray, full design and Linux GUI, installation/packaging, license and release review. No actual user data, paid runners, independent reviewer approval, main merge or release. Source trial is generated data only.
