@@ -29,6 +29,9 @@ def smoke(*, confirmed=False):
         db=directory/DB_NAME
         before=db.read_bytes()
         root,table,refresh,notice=build_window(directory)
+        from tkinter import ttk,font
+        initial_theme=ttk.Style(root).theme_use()
+        initial_font=font.nametofont('TkDefaultFont',root=root).cget('size')
         errors=[]
         root.report_callback_exception=lambda *args: errors.append(True)
         def rows():
@@ -52,11 +55,23 @@ def smoke(*, confirmed=False):
                 raise RuntimeError('refresh did not display actual state')
             if db.read_bytes()!=before:
                 raise RuntimeError('unexpected refresh mutation')
+            if ttk.Style(root).theme_use()!='einstein-dark':
+                raise RuntimeError('theme not applied')
+            size=font.nametofont('TkDefaultFont',root=root).cget('size')
+            expected=max(1,round(abs(initial_font)*1.25))*(1 if initial_font>0 else -1)
+            if size!=expected:
+                raise RuntimeError('font scale not applied')
+            if set_preferences(directory,1,theme='system',scale=100)['status']!='recorded':
+                raise RuntimeError('fixture reset failed')
+            refresh.invoke()
+            wait(root,ready,errors)
+            if ttk.Style(root).theme_use()!=initial_theme or font.nametofont('TkDefaultFont',root=root).cget('size')!=initial_font:
+                raise RuntimeError('appearance not reversible')
             system=root.tk.call('tk','windowingsystem')
         finally:
             root.destroy()
     return {'status':'passed','scope':'generated-native-tk-window-smoke',
-            'windowing_system':system,'initial_read':True,'refresh':True,'closed':True}
+            'windowing_system':system,'initial_read':True,'refresh':True,'closed':True,'appearance_applied':True,'appearance_reversible':True}
 
 
 def main():
