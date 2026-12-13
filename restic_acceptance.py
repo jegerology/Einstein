@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import secrets
 import subprocess
+import sys
 import tempfile
 
 
@@ -63,6 +64,7 @@ def drill(binary):
                 raise DrillError(label) from None
             _require((p.returncode != 0) if fail else (p.returncode == 0), label)
             _require(len(p.stdout) <= 1024 * 1024, 'unexpected-output-size')
+            print('fixture-step: ' + label, file=sys.stderr)
             return p.stdout
 
         def snapshot_ids(count):
@@ -83,6 +85,7 @@ def drill(binary):
             target.mkdir()
             run('restore-snapshot', 'restore', snapshot, '--target', str(target))
             _require(_restored_files(target) == expected_files, 'restored-byte-mismatch')
+            print('fixture-step: restored-byte-inventory-verified', file=sys.stderr)
 
         (source / 'sample.txt').write_bytes(b'first fixture\n')
         (source / '历史.txt').write_text('合成数据', encoding='utf-8')
@@ -107,6 +110,9 @@ def drill(binary):
         packs = sorted(p for p in (repo / 'data').rglob('*') if p.is_file())
         _require(bool(packs), 'no-data-pack')
         # Corrupt one pack in the disposable repository, not in any user backup.
+        _require(not packs[0].is_symlink(), 'unexpected-pack-link')
+        # restic may mark pack files read-only; change only our disposable copy.
+        packs[0].chmod(0o600)
         with packs[0].open('r+b') as f:
             byte = f.read(1)
             _require(bool(byte), 'empty-pack')
@@ -128,7 +134,11 @@ def main():
         return 0
     except (DrillError, OSError, ValueError) as exc:
         # Do not echo paths, raw subprocess output or secrets.
-        print(json.dumps({'status': 'failed', 'reason': str(exc) if isinstance(exc, DrillError) else 'fixture-error'}))
+        reason = str(exc) if isinstance(exc, DrillError) else type(exc).__name__
+        result = {'status': 'failed', 'reason': reason}
+        if isinstance(exc, OSError):
+            result['errno'] = exc.errno
+        print(json.dumps(result))
         return 1
 
 
