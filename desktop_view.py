@@ -49,7 +49,7 @@ def view_rows(report,language='zh-CN',page='overview',model_report=None):
         notices={
             'ai': [('本地模型','未探测','当前界面不发起推理'),('AI 调度','未连接','执行入口尚未接入界面')],
             'ecosystem': [('统一协议 V0.1','已纳入候选','兼容性不代表授权'),('应用连接','未连接','当前界面不建立应用通信')],
-            'backup': [('备份与恢复','未执行','当前界面不启动备份或恢复'),('NAS','未探测','实际 NAS 验收尚未完成')],
+            'backup': [('备份与恢复','未执行','可显式导出未加密 SQLite 快照'),('NAS','未探测','实际 NAS 验收尚未完成')],
         }
         return [tuple(t(v) for v in row) for row in notices[page]]
     rows=[]
@@ -180,6 +180,10 @@ def build_window(directory,registry=None,*,model_port=11434):
             probe_button.pack(side='left',pady=(0,6))
         else:
             probe_button.pack_forget()
+        if current_page=='backup':
+            backup_button.pack(side='left',pady=(0,6))
+        else:
+            backup_button.pack_forget()
         probe_button.configure(state='disabled' if model_busy else 'normal')
         for key,button in nav_buttons.items():
             button.configure(state='disabled' if key==current_page else 'normal')
@@ -219,6 +223,16 @@ def build_window(directory,registry=None,*,model_port=11434):
         root.after(100,model_poll)
     probe_button=ttk.Button(actions,text='检测本地模型',command=probe_models)
     root._einstein_probe=probe_button
+    backup_dialog=None
+    def open_backup():
+        nonlocal backup_dialog
+        if backup_dialog is not None and backup_dialog.winfo_exists():
+            backup_dialog.lift()
+            return
+        from backup_dialog import build_dialog as build_backup
+        backup_dialog,*_=build_backup(root,directory,language)
+    backup_button=ttk.Button(actions,text='导出本地快照',command=open_backup)
+    root._einstein_backup=backup_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -228,6 +242,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         refresh.configure(text=tr('刷新',language))
         edit_button.configure(text=tr('界面偏好',language))
         probe_button.configure(text=tr('检测本地模型',language))
+        backup_button.configure(text=tr('导出本地快照',language))
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
     def poll():

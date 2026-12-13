@@ -19,6 +19,13 @@ _EN.update({
 _EN.update({'检测本地模型':'Detect local models','已报告':'Reported','探测超时':'Probe timed out',
  '响应无效':'Invalid response','探测进程不可用':'Probe worker unavailable','正在探测':'Probing',
  '模型信息由服务声明，未经身份验证':'Provider declaration; identity unverified','摘要已报告':'Digest reported'})
+_EN.update({'导出本地快照':'Export local snapshot','可显式导出未加密 SQLite 快照':'Explicit unencrypted SQLite export available',
+ '仅导出 Einstein SQLite 状态；不含外部文件、组件或模型。':'Einstein SQLite state only; no external files, components or models.',
+ '未加密。请选择独立、私有、本地目录。不会覆盖已有文件。':'Unencrypted. Choose a separate private local directory. Existing files will not be overwritten.',
+ '尚未导出':'Not exported','已导出，请单独保存 SHA-256；尚未恢复或激活。':'Exported. Save SHA-256 separately; not restored or activated.',
+ '导出未确认，请检查目标文件；不会自动重试。':'Export outcome unconfirmed. Check the destination; no automatic retry.',
+ '确认导出未加密快照到所选私有目录？':'Export an unencrypted snapshot to the selected private directory?',
+ '正在导出…':'Exporting…','选择位置并导出':'Choose destination and export'})
 
 
 def effective_language(value):
