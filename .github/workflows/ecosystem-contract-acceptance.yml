@@ -1,0 +1,27 @@
+name: Shared ecosystem contract acceptance
+on:
+  push:
+    branches:
+      - integration/ecosystem-contract-v0-1
+permissions:
+  contents: read
+jobs:
+  conformance:
+    if: github.repository == 'jegerology/Einstein' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify pinned contract and run Python shared vectors
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/jegerology/Einstein.git
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object contracts/ecosystem-v0.1.json)" = "5539fd2adb2f9dcd3d530585d674bafcc95b66a2"
+          test "$(git hash-object contracts/capabilities-v1.json)" = "18dd3501f31fddcdf864c9b83fb8fca6362f2fc3"
+          python3 --version
+          python3 -m unittest discover -s tests -p test_ecosystem_contract.py -v
+          python3 -m unittest discover -s tests -p test_app_handshake.py -v
