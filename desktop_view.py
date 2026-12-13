@@ -70,7 +70,7 @@ def load_into(output,directory,registry):
         output.put_nowait(('error',[]))
 
 
-def launch(directory,registry=None):
+def build_window(directory,registry=None):
     import tkinter as tk
     from tkinter import ttk
     root=tk.Tk()
@@ -95,7 +95,9 @@ def launch(directory,registry=None):
     scroll.pack(side='right',fill='y',pady=8)
     table.pack(side='left',fill='both',expand=True,pady=8)
     pending=queue.Queue(maxsize=1)
+    busy=False
     def poll():
+        nonlocal busy
         try:
             state,rows=pending.get_nowait()
         except queue.Empty:
@@ -107,8 +109,13 @@ def launch(directory,registry=None):
         for row in rows:
             table.insert('','end',values=row)
         notice.set('读取完成（仅状态）' if state=='ok' else '读取失败，请手动刷新')
+        busy=False
         refresh.configure(state='normal')
     def start():
+        nonlocal busy
+        if busy:
+            return
+        busy=True
         refresh.configure(state='disabled')
         notice.set('正在读取本地状态…')
         threading.Thread(target=load_into,args=(pending,directory,registry),daemon=True).start()
@@ -116,6 +123,11 @@ def launch(directory,registry=None):
     refresh=ttk.Button(bar,text='刷新',command=start)
     refresh.pack(side='right')
     root.after(0,start)
+    return root,table,refresh,notice
+
+
+def launch(directory,registry=None):
+    root,_,_,_=build_window(directory,registry)
     root.mainloop()
 
 
