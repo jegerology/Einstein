@@ -161,7 +161,7 @@ def build(source,output):
         if command(args+['status'],root,env,parse=True)['workspace']['settings']['status']!='available':
             raise RuntimeError('frozen status failed')
         smoke=command([exe,'--confirm-generated-native-smoke'],root,env,timeout=90,parse=True)
-        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup')):
+        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker')):
             raise RuntimeError('frozen GUI failed')
         inventory=[]
         total=0

@@ -1,8 +1,8 @@
-Einstein Foundation V3 - generated-data source trial only
+Einstein Foundation V4 - generated-data source trial only
 Requires an existing Python 3.11+ installation with Tk. No Python runtime,
 model, plugins, personal files or third-party executable is bundled.
 Extract into a new local directory. Create a separate empty private scratch
-workspace. In cmd.exe, explicitly run:
+workspace. Double-click trial.cmd to select the scratch workspace, or in cmd.exe explicitly run:
   trial.cmd --directory "C:\path\to\scratch" init --confirm-empty-private-directory
   trial.cmd --directory "C:\path\to\scratch" status
   trial.cmd --directory "C:\path\to\scratch" desktop

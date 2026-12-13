@@ -2,7 +2,7 @@
 Local-first modular personal work infrastructure. Foundation V4 unified trial candidate, not a licensed or authorized binary release. Host applications own their records. Core does not require AI or optional services.
 
 ## Source trial (generated data only)
-Python 3.11+ with Tk for the optional UI. Create a separate empty private scratch directory, then:
+Python 3.11+ with Tk for the optional UI. Double-click trial.cmd on Windows or run `python einstein_trial.py --choose-workspace` to select an existing empty private scratch directory and explicitly initialize it. The frozen diagnostic opens the picker without arguments. Create a separate empty private scratch directory, then:
 - `python einstein_trial.py --directory <scratch> init --confirm-empty-private-directory`
 - `python einstein_trial.py --directory <scratch> status`
 - `python einstein_trial.py --directory <scratch> desktop`
