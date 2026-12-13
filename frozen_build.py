@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 from windows_build_evidence import CANDIDATES,fetch,select,wheel_metadata
 
@@ -115,9 +116,38 @@ def build(source,output):
                  '--distpath',root/'dist','--workpath',root/'build','--specpath',root,
                  '--add-data',str(source/'contracts')+':contracts',source/'frozen_trial.py'],root,env,240)
         bundle=root/'dist'/'EinsteinDiagnostic'
-        # Copy to separate location and exercise outside the build checkout.
+        # Generate a real internal ZIP and test its extracted bytes, never publish the binary.
+        archive=root/'EinsteinDiagnostic.zip'
+        member_hashes={}
+        total=0
+        with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
+            for path in sorted(bundle.rglob('*')):
+                if path.is_symlink() or getattr(path,'is_junction',lambda:False)():
+                    raise ValueError('unexpected bundle link')
+                if not path.is_file():
+                    continue
+                name=path.relative_to(bundle).as_posix()
+                data=path.read_bytes()
+                total+=len(data)
+                if len(member_hashes)>=10000 or total>512*1024*1024:
+                    raise ValueError('bundle budget exceeded')
+                member_hashes[name]=hashlib.sha256(data).hexdigest()
+                z.writestr(name,data)
+        archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest()
+        archive_size=archive.stat().st_size
         extracted=root/'extracted candidate'
-        shutil.copytree(bundle,extracted)
+        extracted.mkdir()
+        with zipfile.ZipFile(archive) as z:
+            if len(z.infolist())!=len(member_hashes) or set(z.namelist())!=set(member_hashes):
+                raise ValueError('archive member mismatch')
+            for name,sha in member_hashes.items():
+                data=z.read(name)
+                if hashlib.sha256(data).hexdigest()!=sha:
+                    raise ValueError('archive hash mismatch')
+                target=extracted/name
+                target.parent.mkdir(parents=True,exist_ok=True)
+                with target.open('xb') as stream:
+                    stream.write(data)
         exe=extracted/'EinsteinDiagnostic.exe'
         workspace=root/'generated workspace'
         workspace.mkdir()
@@ -131,7 +161,7 @@ def build(source,output):
         if command(args+['status'],root,env,parse=True)['workspace']['settings']['status']!='available':
             raise RuntimeError('frozen status failed')
         smoke=command([exe,'--confirm-generated-native-smoke'],root,env,timeout=90,parse=True)
-        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences')):
+        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup')):
             raise RuntimeError('frozen GUI failed')
         inventory=[]
         total=0
@@ -147,7 +177,9 @@ def build(source,output):
                                   'sha256':hashlib.sha256(data).hexdigest()})
         return {'status':'diagnostic-passed','audited_versions':audited,'python':sys.version.split()[0],
                 'binary_built':True,'file_count':len(inventory),'total_bytes':total,
-                'native_gui':smoke,'files':inventory,'release_allowed':False}
+                'native_gui':smoke,'files':inventory,'archive_sha256':archive_sha256,
+                'archive_bytes':archive_size,'archive_members_verified':len(member_hashes),
+                'release_allowed':False}
 
 
 def main():
