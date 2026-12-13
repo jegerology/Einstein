@@ -1,9 +1,13 @@
 """Explicit Foundation V3 source trial entry. No network or automatic services."""
 import argparse
 import json
+import sys
 
 
 def main(argv=None):
+    if list(sys.argv[1:] if argv is None else argv)==['--choose-workspace']:
+        from workspace_launcher import choose_workspace
+        return choose_workspace()
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory',required=True)
     sub=parser.add_subparsers(dest='operation',required=True)
