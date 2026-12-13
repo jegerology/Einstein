@@ -14,13 +14,17 @@ def main():
         return 0
     if getattr(sys,'frozen',False):
         sys._einstein_inventory_worker=True
+    if not args:
+        from workspace_launcher import choose_workspace
+        return choose_workspace()
     if args==['--confirm-generated-native-smoke']:
         from desktop_smoke import smoke
         from preferences_smoke import smoke as preferences
         from model_inventory_smoke import smoke as models
         from backup_smoke import smoke as backup
         from startup_ui_smoke import smoke as startup
-        report={'desktop':smoke(confirmed=True),'preferences':preferences(confirmed=True),
+        from workspace_launcher_smoke import smoke as picker
+        report={'picker':picker(confirmed=True),'desktop':smoke(confirmed=True),'preferences':preferences(confirmed=True),
                 'models':models(confirmed=True),'backup':backup(confirmed=True),
                 'startup':startup(confirmed=True)}
         print(json.dumps(report,sort_keys=True))
