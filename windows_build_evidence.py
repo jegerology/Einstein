@@ -63,17 +63,26 @@ def wheel_metadata(data,name,version):
         infos=z.infolist()
         if len(infos)>10000 or len(set(z.namelist()))!=len(infos) or sum(i.file_size for i in infos)>128*1024*1024:
             raise ValueError('wheel budget exceeded')
-        candidates=[i for i in infos if i.filename.endswith('.dist-info/METADATA')]
+        candidates=[i for i in infos if i.filename.count('/')==1 and i.filename.endswith('.dist-info/METADATA')]
+        nested=[i for i in infos if i.filename.count('/')>1 and i.filename.endswith('.dist-info/METADATA')]
         if len(candidates)!=1 or candidates[0].file_size>1024*1024:
             raise ValueError('invalid wheel metadata')
         m=BytesParser(policy=default).parsebytes(z.read(candidates[0]))
         if str(m['Name']).lower().replace('_','-')!=name or str(m['Version'])!=version:
             raise ValueError('wheel metadata identity mismatch')
+        vendored=[]
+        for i in nested:
+            if i.file_size>1024*1024 or len(vendored)>=128:
+                raise ValueError('nested metadata budget')
+            raw=z.read(i)
+            nested_m=BytesParser(policy=default).parsebytes(raw)
+            vendored.append({'path':i.filename,'sha256':hashlib.sha256(raw).hexdigest(),
+                             'name':str(nested_m.get('Name','')),'version':str(nested_m.get('Version',''))})
         license_files=[]
         for i in infos:
             leaf=i.filename.rsplit('/',1)[-1].lower()
             if '.dist-info/' in i.filename and (leaf.startswith(('license','copying','notice')) or '/licenses/' in i.filename) and not i.is_dir():
-                if i.file_size>1024*1024 or len(license_files)>=64:
+                if i.file_size>1024*1024 or len(license_files)>=256:
                     raise ValueError('license evidence budget')
                 license_files.append({'path':i.filename,'sha256':hashlib.sha256(z.read(i)).hexdigest()})
         return {'requires_dist':[str(x) for x in m.get_all('Requires-Dist',[])],
@@ -81,12 +90,13 @@ def wheel_metadata(data,name,version):
                 'license_expression':str(m.get('License-Expression','')),
                 'license_field':str(m.get('License',''))[:4096],
                 'license_classifiers':[str(x) for x in m.get_all('Classifier',[]) if str(x).startswith('License ::')],
-                'license_files':license_files}
+                'license_files':license_files,'nested_metadata':vendored}
 
 
 def collect():
     entries=[]
     for name,version,filename in CANDIDATES:
+        print(f'Collecting {name} {version}',flush=True)
         endpoint=f'https://pypi.org/pypi/{name}/{version}/json'
         meta=json.loads(fetch(endpoint,'pypi.org',4*1024*1024))
         item=select(meta,name,version,filename)
