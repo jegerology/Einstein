@@ -24,6 +24,7 @@ def _root(directory):
 def initialize(directory):
     import settings_store
     import task_ledger
+    import activation_state
     root = _root(directory)
     if any(root.iterdir()):
         raise ValueError('initialization requires an empty private directory')
@@ -32,6 +33,7 @@ def initialize(directory):
         with closing(sqlite3.connect(staged)) as db:
             settings_store.initialize(db)
             task_ledger.initialize(db)
+            activation_state.initialize(db)
             db.execute(f'PRAGMA application_id={APP_ID}')
             db.execute(f'PRAGMA user_version={SCHEMA}')
             db.commit()
