@@ -16,8 +16,8 @@ import tempfile
 from windows_build_evidence import CANDIDATES,fetch,select,wheel_metadata
 
 PINS=(
-    'bc10eb1a787f99fea613509f55b902fbd2d8b73ff5f51ff245ea29a481d97d41',
-    '8d0b8cfa0cb689a619294ae200497374234bd4e3994b3ace2a4442274c899064',
+    '500bd58c7bf7e584a8435adccbd763a0b918d5c12b08d74ff50fd79b2915458b',
+    '20709535dc4e30d19b1767097ce622f40e12c3112b88d084a1289d01f1183f1b',
     '642743b4750de17e655e6711601b077bc6598dbfa3ba5fa2b2a35ce12b508dff',
     '29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484',
     'da185cd2af68c08a6cd4481f7325ed600a88f6a813bad9dea07ab3ef73d8d8d6',
@@ -40,11 +40,6 @@ def advisory_ids(meta):
 
 
 def acquire(wheelhouse):
-    # Compatibility refresh requires independently collected replacement pins.
-    raise ValueError('compatibility refresh: new pins required')
-
-
-def _previous_acquire(wheelhouse):
     requirements=[]
     issues=[]
     audited=set()
