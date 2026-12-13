@@ -44,6 +44,17 @@ def smoke(*, confirmed=False):
                 raise RuntimeError('initial view mismatch')
             if db.read_bytes()!=before:
                 raise RuntimeError('unexpected initial mutation')
+            nav=root._einstein_nav
+            for page,expected in (
+                ('tasks','任务历史'),('components','组件'),('ai','本地模型'),
+                ('ecosystem','统一协议 V0.1'),('backup','备份与恢复'),('settings','界面偏好')):
+                nav[page].invoke()
+                root.update()
+                if expected not in [r[0] for r in rows()] or not nav[page].instate(['disabled']):
+                    raise RuntimeError('navigation mismatch')
+            nav['overview'].invoke()
+            if ('界面偏好','system','system / 100%') not in rows() or db.read_bytes()!=before:
+                raise RuntimeError('navigation mutation or return mismatch')
             if set_preferences(directory,0,theme='dark',scale=125)['status']!='recorded':
                 raise RuntimeError('fixture change failed')
             before=db.read_bytes()
@@ -73,6 +84,10 @@ def smoke(*, confirmed=False):
             wait(root,lambda:notice.get()=='Loaded (status only)' and not refresh.instate(['disabled']),errors)
             if ('Preferences','system','en / 100%') not in rows() or table.heading('item','text')!='Item' or refresh.cget('text')!='Refresh':
                 raise RuntimeError('English view not applied')
+            nav['ai'].invoke()
+            if ('Local models','Not probed','This view does not invoke inference') not in rows() or nav['overview'].cget('text')!='Overview':
+                raise RuntimeError('localized navigation mismatch')
+            nav['overview'].invoke()
             from preferences_dialog import build_dialog
             dialog,_,_,_,save,_,_=build_dialog(root,directory,ui_language='en')
             wait(root,lambda:not save.instate(['disabled']),errors)
@@ -89,7 +104,7 @@ def smoke(*, confirmed=False):
         finally:
             root.destroy()
     return {'status':'passed','scope':'generated-native-tk-window-smoke',
-            'windowing_system':system,'initial_read':True,'refresh':True,'closed':True,'appearance_applied':True,'appearance_reversible':True,'language_switch':True}
+            'windowing_system':system,'initial_read':True,'refresh':True,'closed':True,'appearance_applied':True,'appearance_reversible':True,'language_switch':True,'module_navigation':True}
 
 
 def main():
