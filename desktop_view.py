@@ -1,4 +1,4 @@
-"""Optional native Tk read-only workbench. No service starts or writes.
+"""Optional native Tk workbench. Status reads only; explicit preferences edits.
 
 Run only against an explicitly selected local private workspace.
 The UI performs status reads off the main thread, one at a time.
@@ -80,7 +80,7 @@ def build_window(directory,registry=None):
     frame=ttk.Frame(root,padding=16)
     frame.pack(fill='both',expand=True)
     ttk.Label(frame,text='Einstein 管理中心',font=('TkDefaultFont',18,'bold')).pack(anchor='w')
-    ttk.Label(frame,text='本地只读状态 · 不启动组件、不自动修复').pack(anchor='w',pady=(4,12))
+    ttk.Label(frame,text='本地状态 · 偏好可编辑 · 不自动启动组件').pack(anchor='w',pady=(4,12))
     bar=ttk.Frame(frame)
     bar.pack(fill='x')
     notice=tk.StringVar(value='未读取')
@@ -122,6 +122,15 @@ def build_window(directory,registry=None):
         root.after(100,poll)
     refresh=ttk.Button(bar,text='刷新',command=start)
     refresh.pack(side='right')
+    dialog=None
+    def edit_preferences():
+        nonlocal dialog
+        if dialog is not None and dialog.winfo_exists():
+            dialog.lift()
+            return
+        from preferences_dialog import build_dialog
+        dialog,*_=build_dialog(root,directory,on_saved=start)
+    ttk.Button(bar,text='界面偏好',command=edit_preferences).pack(side='right',padx=6)
     root.after(0,start)
     return root,table,refresh,notice
 
