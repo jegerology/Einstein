@@ -1,7 +1,7 @@
 name: Foundation security refreshed frozen diagnostic
 on:
   push:
-    branches: [chatgpt/foundation-build-security-refresh]
+    branches: [chatgpt/foundation-build-security-refreshed-binary]
 permissions:
   contents: read
 jobs:
