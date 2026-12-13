@@ -1,4 +1,13 @@
-# Candidate status
-E0, not installable or released. See docs/ARCHITECTURE-V1.md and issue #2.
-This independent branch adds a pure Python component metadata preflight, not an installer, trust verifier, runtime, or security sandbox. The API uses a bounded list of already-parsed dictionaries, exact fields, stable version and exact core API 1. Every result has execution_allowed=false. Duplicate identifiers are quarantined; malformed or incompatible entries do not suppress unrelated results. Wire parsing, namespace policy, trusted catalogs, compatibility ranges, lifecycle and OS isolation are future work.
-Cloud Linux scratch test: Python 3.13.5, python -m unittest discover -s tests -v, 10/10 synthetic tests passed. Tested blob identities: component_preflight.py 847ca4cfdb85ddb6b436bb44ca5205daa7eb5b3f; tests/test_component_preflight.py df860db67f34a0c1ad718f008c9a4ee6d0a1a038. No native Windows, combined PR #1 regression, actual plugin loading, backup, restore, network, remote host, AI or install test. No user assets or credentials. No merge/release.
+# Foundation V2 — integrated candidate
+Parent #33 fixed commit 1465dd32a9fc706a763e73e0ba1743ad31a4a43b: [run 49071683631](https://github.com/jegerology/Einstein/actions/runs/49071683631) Linux 172/172, Windows 164 passed + 8 Linux-only skips. Linux real restic and adapter generated-data drills passed. Those results refer to the parent, not this new candidate. New full regression pending.
+
+## Scope
+- Core smoke, input/protocol boundaries, explicit settings and durable task history, startup/check planning.
+- Host-owned snapshots, manifest validation, independent SQLite recovery, NAS destination and migration planning; optional local Linux restic reference adapter.
+- Component metadata, evidence gates, content-addressed fixture store, CAS activation, fixture rollback, read-only component diagnostics.
+- Optional app/SSH contract references, local Ollama discovery reference; no production service.
+- Unified read-only workbench view. Newly initialized candidate workspace includes activation metadata. Existing candidate databases lacking that table are reported unavailable; no automatic migration. Registry is an explicitly supplied reviewed policy snapshot, not a trust authority. No implicit component enumeration, execution, setup or repair.
+- Previous drafts #1–#33 preserved as provenance. Integrated branch is proposed directly against main, not a claim of release or independent reviewer approval.
+
+## Still held
+Production security and OS isolation, arbitrary plugins/dependency installation, authenticated IPC, real NAS/Windows restic, actual OS autostart, production local AI, GUI, packaged install, safe schema migration, distribution/license review. No user data. No paid runners. No main merge until review.
