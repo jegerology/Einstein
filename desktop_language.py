@@ -6,6 +6,16 @@ _EN={
 'Einstein | 本地管理中心':'Einstein | Local workbench','Einstein 管理中心':'Einstein workbench','本地状态 · 偏好可编辑 · 不自动启动组件':'Local status · Editable preferences · No automatic component launch','未读取':'Not loaded','项目':'Item','状态':'Status','说明':'Details','读取完成（仅状态）':'Loaded (status only)','读取失败，请手动刷新':'Read failed; refresh manually','状态已读取，外观应用失败':'Status loaded; appearance failed','正在读取本地状态…':'Reading local status…','刷新':'Refresh',
 'Einstein | 界面偏好':'Einstein | Preferences','正在读取…':'Loading…','主题':'Theme','语言':'Language','缩放 (%)':'Scale (%)','主题和字号缩放随工作台刷新应用；语言暂仅保存。':'Appearance and language apply on refresh; reopen preferences to change its language.','已读取；修改后点击保存。':'Loaded; edit and click Save.','设置不可用，不会创建或覆盖数据库。':'Settings unavailable; no database will be created or overwritten.','保存成功，请重新读取后再编辑。':'Saved; reload before another edit.','其他操作已修改设置，请重新读取。':'Settings changed elsewhere; reload first.','未确认保存结果，请重新读取。':'Save outcome uncertain; reload first.','请输入 75–200 的整数。':'Enter an integer from 75 to 200.','正在保存…':'Saving…','重新读取':'Reload','保存':'Save'
 }
+_EN.update({
+ '系统总览':'Overview','任务中心':'Task center','组件中心':'Component center','AI 中心':'AI center',
+ '生态应用':'Ecosystem','备份迁移':'Backup and migration','系统设置':'System settings',
+ '本地模型':'Local models','未探测':'Not probed','当前界面不发起推理':'This view does not invoke inference',
+ 'AI 调度':'AI scheduling','未连接':'Not connected','执行入口尚未接入界面':'Dispatch is not connected to this view',
+ '统一协议 V0.1':'Shared contract V0.1','已纳入候选':'Included in candidate','兼容性不代表授权':'Compatibility is not authorization',
+ '应用连接':'App connection','当前界面不建立应用通信':'This view does not connect apps',
+ '备份与恢复':'Backup and restore','未执行':'Not invoked','当前界面不启动备份或恢复':'This view does not start backup or restore',
+ '实际 NAS 验收尚未完成':'Actual NAS acceptance pending',
+})
 
 
 def effective_language(value):
