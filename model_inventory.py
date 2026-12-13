@@ -78,11 +78,15 @@ def inventory(*,confirmed=False,port=11434,timeout=4):
         raise ValueError('invalid inventory settings')
     if not confirmed:
         return _result('not-requested')
-    # A frozen EXE is not a Python interpreter. Never recursively launch it.
+    # Only the reviewed frozen launcher advertises its fixed worker route.
     if getattr(sys,'frozen',False):
-        return _result('worker-unavailable')
+        if getattr(sys,'_einstein_inventory_worker',False) is not True:
+            return _result('worker-unavailable')
+        args=[sys.executable,'--internal-model-inventory',str(port)]
+    else:
+        args=[sys.executable,'-I','-S',str(Path(__file__).resolve()),str(port)]
     try:
-        p=subprocess.run([sys.executable,'-I','-S',str(Path(__file__).resolve()),str(port)],
+        p=subprocess.run(args,
                          stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                          timeout=timeout,check=False)
     except subprocess.TimeoutExpired:
