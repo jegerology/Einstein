@@ -21,3 +21,15 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(r['requires_dist'],['other>=1'])
         self.assertEqual(len(r['license_files']),1)
         with self.assertRaises(ValueError): wheel_metadata(f.getvalue(),'fixture','2.0')
+
+    def test_nested_metadata_is_recorded_not_root_identity(self):
+        f=io.BytesIO()
+        with zipfile.ZipFile(f,'w') as z:
+            z.writestr('fixture-1.0.dist-info/METADATA','Name: fixture\nVersion: 1.0\n')
+            z.writestr('fixture/vendor/other-2.0.dist-info/METADATA','Name: other\nVersion: 2.0\n')
+        report=wheel_metadata(f.getvalue(),'fixture','1.0')
+        self.assertEqual(report['nested_metadata'][0]['name'],'other')
+        self.assertEqual(report['nested_metadata'][0]['version'],'2.0')
+        with zipfile.ZipFile(f,'a') as z:
+            z.writestr('unexpected-1.0.dist-info/METADATA','Name: unexpected\nVersion: 1.0\n')
+        with self.assertRaises(ValueError): wheel_metadata(f.getvalue(),'fixture','1.0')
