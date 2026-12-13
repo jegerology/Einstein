@@ -40,6 +40,11 @@ def advisory_ids(meta):
 
 
 def acquire(wheelhouse):
+    # Old pins intentionally held while replacement evidence is collected.
+    raise ValueError('security refresh requires new reviewed pins; build disabled')
+
+
+def _previous_acquire(wheelhouse):
     requirements=[]
     issues=[]
     audited=set()
