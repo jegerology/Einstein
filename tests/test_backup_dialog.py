@@ -1,4 +1,5 @@
 import hashlib
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -29,7 +30,7 @@ class BackupExportTests(unittest.TestCase):
         self.assertEqual(result['sha256'],hashlib.sha256(self.file.read_bytes()).hexdigest())
         self.assertFalse(result['encrypted'])
         self.assertEqual(recover(self.file,self.recovery,result['sha256'])['status'],'restored')
-        with sqlite3.connect(self.recovery/'recovered.sqlite') as db:
+        with closing(sqlite3.connect(self.recovery/'recovered.sqlite')) as db:
             self.assertEqual(db.execute('SELECT revision FROM user_settings').fetchone(),(1,))
         self.assertEqual((self.source/DB_NAME).read_bytes(),before)
 
