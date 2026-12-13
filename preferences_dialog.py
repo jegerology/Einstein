@@ -48,7 +48,7 @@ def build_dialog(parent,directory,on_saved=None):
     ttk.Label(frame,text='缩放 (%)').grid(row=3,column=0,sticky='w',pady=6)
     scale_box=ttk.Spinbox(frame,from_=75,to=200,textvariable=scale,state='disabled')
     scale_box.grid(row=3,column=1,sticky='ew')
-    ttk.Label(frame,text='仅保存偏好；当前原型不应用主题、语言或缩放。',wraplength=330).grid(row=4,column=0,columnspan=2,sticky='w',pady=6)
+    ttk.Label(frame,text='主题和字号缩放随工作台刷新应用；语言暂仅保存。',wraplength=330).grid(row=4,column=0,columnspan=2,sticky='w',pady=6)
     ttk.Label(frame,textvariable=message,wraplength=330).grid(row=5,column=0,columnspan=2,sticky='w',pady=6)
     frame.columnconfigure(1,weight=1)
     pending=queue.Queue(maxsize=1)
