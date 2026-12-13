@@ -43,3 +43,46 @@ def discover(*, enabled=False, port=11434):
         return {**result,'status':'invalid-response'}
     finally:
         conn.close()
+
+
+def supervised_discover(*, enabled=False, port=11434, timeout=3.0):
+    """Supervise the fixed trusted worker; do not call raw discover on UI thread."""
+    if (type(enabled) is not bool or type(port) is not int or not 1 <= port <= 65535
+            or type(timeout) not in (int, float) or not 0 < timeout <= 10):
+        raise ValueError('invalid discovery settings')
+    result = {'status':'disabled','models':[], 'inference_allowed':False}
+    if not enabled:
+        return result
+    import subprocess
+    import sys
+    from pathlib import Path
+    try:
+        completed = subprocess.run([sys.executable, '-I', '-S', str(Path(__file__).resolve()), str(port)],
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                   timeout=timeout, check=False)
+    except subprocess.TimeoutExpired:
+        return {**result, 'status':'timed-out'}
+    except OSError:
+        return {**result, 'status':'unavailable'}
+    if completed.returncode != 0 or len(completed.stdout) > _MAX:
+        return {**result, 'status':'unavailable'}
+    try:
+        reply = json.loads(completed.stdout.decode('utf-8'), object_pairs_hook=_unique)
+        if (type(reply) is not dict or set(reply) != set(result)
+                or type(reply['status']) is not str or reply['status'] not in ('reported','unavailable','invalid-response')
+                or reply['inference_allowed'] is not False or type(reply['models']) is not list
+                or len(reply['models']) > 256
+                or any(type(name) is not str or not _NAME.fullmatch(name) for name in reply['models'])
+                or reply['models'] != sorted(set(reply['models']))
+                or (reply['status'] != 'reported' and reply['models'])):
+            raise ValueError('invalid worker reply')
+        return reply
+    except (ValueError, RecursionError):
+        return {**result, 'status':'invalid-response'}
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) != 2 or not re.fullmatch(r'[0-9]{1,5}', sys.argv[1]):
+        raise SystemExit(2)
+    print(json.dumps(discover(enabled=True, port=int(sys.argv[1])), sort_keys=True))

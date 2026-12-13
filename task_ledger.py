@@ -63,3 +63,28 @@ def recover_after_exclusive_restart(db):
     """Caller MUST establish exclusive ownership and no active worker first."""
     with _transaction(db):
         return db.execute("UPDATE check_claims SET state='unknown' WHERE state='claimed'").rowcount
+
+
+def reconcile_unknown(db, job, slot, claim_id, outcome, evidence_sha256, *, confirmed=False):
+    """Record a caller-reviewed outcome, not proof or authorization to dispatch.
+
+    Caller must authenticate the reviewer and evidence and verify no active worker.
+    Evidence digest is a reference; this function does not retrieve its contents.
+    """
+    if (not _id(job) or not _slot(slot) or not _id(claim_id)
+            or type(outcome) is not str or outcome not in ('succeeded','failed')
+            or type(evidence_sha256) is not str or not re.fullmatch(r'[a-f0-9]{64}', evidence_sha256)
+            or type(confirmed) is not bool):
+        raise ValueError('invalid reconciliation')
+    if not confirmed:
+        return 'review-required'
+    with _transaction(db):
+        db.execute('''CREATE TABLE IF NOT EXISTS check_reconciliations (
+            claim TEXT PRIMARY KEY, job TEXT NOT NULL, slot INTEGER NOT NULL,
+            outcome TEXT NOT NULL CHECK(outcome IN ('succeeded','failed')),
+            evidence_sha256 TEXT NOT NULL)''')
+        changed = db.execute("UPDATE check_claims SET state=? WHERE job=? AND slot=? AND claim=? AND state='unknown'", (outcome,job,slot,claim_id)).rowcount
+        if changed != 1:
+            return 'no-match'
+        db.execute('INSERT INTO check_reconciliations VALUES (?,?,?,?,?)', (claim_id,job,slot,outcome,evidence_sha256))
+        return 'recorded'
