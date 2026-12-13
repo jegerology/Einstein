@@ -22,7 +22,7 @@ PINS=(
     '29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484',
     'da185cd2af68c08a6cd4481f7325ed600a88f6a813bad9dea07ab3ef73d8d8d6',
     '8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8',
-    '062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922',
+    'ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2',
 )
 
 
@@ -40,11 +40,6 @@ def advisory_ids(meta):
 
 
 def acquire(wheelhouse):
-    # Old pins intentionally held while replacement evidence is collected.
-    raise ValueError('security refresh requires new reviewed pins; build disabled')
-
-
-def _previous_acquire(wheelhouse):
     requirements=[]
     issues=[]
     audited=set()
