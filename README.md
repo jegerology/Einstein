@@ -1,10 +1,14 @@
 # Einstein
-An optional coordination layer for research applications. The host owns its records. This branch supplies an offline contract reference, not a background service or installable release.
+Local-first modular personal work infrastructure. Foundation V2 integrated candidate; not an installable release. Core is independent of AI, networking, external tools and optional components. Host applications own their records.
 
-## Run
-- `python einstein.py capabilities`: machine-readable v1 capabilities.
-- `python einstein.py preview`: reads one UTF-8 JSON request on stdin and returns provenance, byte length and digest without echoing selected text. Format: `{"protocol":1,"source":{"library":"lib","item":"ITEM1","attachment":"ATT1","page":1},"text":"Synthetic excerpt"}`. Page is physical and one-based. Digest is an integrity aid, not authentication.
-- `python einstein.py update-plan`: compares one installed component against local candidate metadata and locally supplied pinned repository/digest entries. It never downloads, stages, installs or applies anything. See `docs/ecosystem.md`.
-- `python -m unittest discover -s tests -v`
+## Try on generated data only
+Python 3.11+ standard-library reference (tested runner versions in Actions logs).
+- `python foundation_cli.py status` or `python foundation_cli.py doctor`: independent core status and bounded smoke probes.
+- Create a new empty private scratch directory, then `python workspace_admin.py --directory <scratch> init --confirm-private-directory`.
+- `python workbench_status.py --directory <scratch>`: read-only settings and recent task overview; optionally pass a reviewed component registry JSON via stdin with `--components`.
+- `python workspace_admin.py --directory <scratch> set-preferences --revision 0 --theme dark`: explicit revision-guarded settings edit.
+- `python -m unittest discover -s tests -v`: synthetic regression suite.
+- Existing protocol commands: `python einstein.py capabilities`, `preview`, `update-plan`. See docs/ecosystem.md.
+- Independent recovery: see docs/FOUNDATION-V2-ASSEMBLY.md and recovery_cli.py --help.
 
-The protocol fixture here is authoritative. Clients vendor an exact copy at a reviewed commit. Neither Einstein nor its client writes to the host database, starts an AI backend or calls GitHub in this revision.
+No background service, automatic execution, arbitrary plugin installation, cloud fallback or real host connection. See STATUS.md for acceptance boundaries and docs/ARCHITECTURE-V1.md for architectural constraints.
