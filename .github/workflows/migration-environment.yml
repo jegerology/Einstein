@@ -1,0 +1,56 @@
+name: Foundation migration and environment acceptance
+on:
+  push:
+    branches: [chatgpt/foundation-v2-migration-env]
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.repository == 'jegerology/Einstein' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - name: Checkout exact public commit without stored credentials
+        shell: bash
+        run: |
+          git init .
+          git remote add origin https://github.com/jegerology/Einstein.git
+          git -c credential.helper= fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Run full standard-library suite
+        shell: bash
+        run: |
+          python --version
+          python -m unittest discover -s tests -v
+      - name: Linux only verified restic artifact and adapter drills
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          set -eu
+          workspace="$PWD"
+          scratch="$(mktemp -d "$RUNNER_TEMP/einstein-restic-XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          cd "$scratch"
+          version=0.16.4-2ubuntu0.24.04.3
+          apt-get -o APT::Get::AllowUnauthenticated=false download "restic=$version"
+          set -- restic_*.deb
+          test "$#" -eq 1
+          test "$(dpkg-deb -f "$1" Package)" = restic
+          test "$(dpkg-deb -f "$1" Version)" = "$version"
+          test "$(dpkg-deb -f "$1" Architecture)" = amd64
+          printf '%s  %s\n' e7086cc037f42ce18fbfd8e27197a492755e335e5e89fc22b75d0b1bbe81bd43 "$1" | sha256sum -c -
+          dpkg-deb -x "$1" extracted
+          binary="$scratch/extracted/usr/bin/restic"
+          printf '%s  %s\n' 9b3220dcd4b60ed28e65f4c82641a4411835f4edb8071646aa06b931f3ff092e "$binary" | sha256sum -c -
+          "$binary" version
+          cd "$workspace"
+          python restic_acceptance.py --binary "$binary" --confirm-synthetic-drill
+          python restic_adapter_drill.py --binary "$binary" --confirm-synthetic-drill

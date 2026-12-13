@@ -1,0 +1,13 @@
+Einstein Foundation V3 - generated-data source trial only
+Requires an existing Python 3.11+ installation with Tk. No Python runtime,
+model, plugins, personal files or third-party executable is bundled.
+Extract into a new local directory. Create a separate empty private scratch
+workspace. In cmd.exe, explicitly run:
+  trial.cmd --directory "C:\path\to\scratch" init --confirm-empty-private-directory
+  trial.cmd --directory "C:\path\to\scratch" status
+  trial.cmd --directory "C:\path\to\scratch" desktop
+The program does not register autostart, install dependencies, initialize
+without confirmation, or connect models on startup. Use generated data only.
+SOURCE-MANIFEST.json identifies the source commit and hashes all payload files.
+This candidate is not a licensed release or a standalone EXE. Distribution
+and license review remain pending. Do not redistribute it as a release.

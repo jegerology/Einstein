@@ -1,0 +1,41 @@
+"""Local UI language mapping; no OS locale changes or external translations."""
+_EN={
+'可用':'Available','不可用':'Unavailable','部分异常':'Partial failure','未请求':'Not requested','清单无效':'Invalid registry',
+'文件已校验，运行健康未验证':'Bytes verified; runtime untested','未激活':'Inactive','策略阻止':'Blocked by policy','策略无效':'Invalid policy','状态无效':'Invalid state','状态不可用':'State unavailable','文件损坏':'Invalid artifact','文件缺失':'Missing artifact','文件不可用':'Artifact unavailable','已领取':'Claimed','结果未知':'Unknown outcome','成功':'Succeeded','失败':'Failed','未知状态':'Unknown status',
+'核心':'Core','基础状态，不代表生产验收':'Basic status, not production acceptance','设置':'Settings','任务历史':'Task history','组件':'Components','界面偏好':'Preferences','任务 / ':'Task / ','组件 / ':'Component / ','记录槽位 ':'Record slot ',
+'Einstein | 本地管理中心':'Einstein | Local workbench','Einstein 管理中心':'Einstein workbench','本地状态 · 偏好可编辑 · 不自动启动组件':'Local status · Editable preferences · No automatic component launch','未读取':'Not loaded','项目':'Item','状态':'Status','说明':'Details','读取完成（仅状态）':'Loaded (status only)','读取失败，请手动刷新':'Read failed; refresh manually','状态已读取，外观应用失败':'Status loaded; appearance failed','正在读取本地状态…':'Reading local status…','刷新':'Refresh',
+'Einstein | 界面偏好':'Einstein | Preferences','正在读取…':'Loading…','主题':'Theme','语言':'Language','缩放 (%)':'Scale (%)','主题和字号缩放随工作台刷新应用；语言暂仅保存。':'Appearance and language apply on refresh; reopen preferences to change its language.','已读取；修改后点击保存。':'Loaded; edit and click Save.','设置不可用，不会创建或覆盖数据库。':'Settings unavailable; no database will be created or overwritten.','保存成功，请重新读取后再编辑。':'Saved; reload before another edit.','其他操作已修改设置，请重新读取。':'Settings changed elsewhere; reload first.','未确认保存结果，请重新读取。':'Save outcome uncertain; reload first.','请输入 75–200 的整数。':'Enter an integer from 75 to 200.','正在保存…':'Saving…','重新读取':'Reload','保存':'Save'
+}
+_EN.update({
+ '系统总览':'Overview','任务中心':'Task center','组件中心':'Component center','AI 中心':'AI center',
+ '生态应用':'Ecosystem','备份迁移':'Backup and migration','系统设置':'System settings',
+ '本地模型':'Local models','未探测':'Not probed','当前界面不发起推理':'This view does not invoke inference',
+ 'AI 调度':'AI scheduling','未连接':'Not connected','执行入口尚未接入界面':'Dispatch is not connected to this view',
+ '统一协议 V0.1':'Shared contract V0.1','已纳入候选':'Included in candidate','兼容性不代表授权':'Compatibility is not authorization',
+ '应用连接':'App connection','当前界面不建立应用通信':'This view does not connect apps',
+ '备份与恢复':'Backup and restore','未执行':'Not invoked','当前界面不启动备份或恢复':'This view does not start backup or restore',
+ '实际 NAS 验收尚未完成':'Actual NAS acceptance pending',
+})
+_EN.update({'检测本地模型':'Detect local models','已报告':'Reported','探测超时':'Probe timed out',
+ '响应无效':'Invalid response','探测进程不可用':'Probe worker unavailable','正在探测':'Probing',
+ '模型信息由服务声明，未经身份验证':'Provider declaration; identity unverified','摘要已报告':'Digest reported'})
+_EN.update({'导出本地快照':'Export local snapshot','可显式导出未加密 SQLite 快照':'Explicit unencrypted SQLite export available',
+ '仅导出 Einstein SQLite 状态；不含外部文件、组件或模型。':'Einstein SQLite state only; no external files, components or models.',
+ '未加密。请选择独立、私有、本地目录。不会覆盖已有文件。':'Unencrypted. Choose a separate private local directory. Existing files will not be overwritten.',
+ '尚未导出':'Not exported','已导出，请单独保存 SHA-256；尚未恢复或激活。':'Exported. Save SHA-256 separately; not restored or activated.',
+ '导出未确认，请检查目标文件；不会自动重试。':'Export outcome unconfirmed. Check the destination; no automatic retry.',
+ '确认导出未加密快照到所选私有目录？':'Export an unencrypted snapshot to the selected private directory?',
+ '正在导出…':'Exporting…','选择位置并导出':'Choose destination and export'})
+_EN.update({'启动管理':'Startup settings','仅保存偏好；尚未注册系统启动项，也不会启动后台服务。':'Preferences only; no OS login registration or background services.',
+ '登录时启动桌面（偏好）':'Launch desktop at login (preference)','后台运行（偏好）':'Background operation (preference)',
+ '偏好已保存；没有注册启动项。':'Preferences saved; no startup entry registered.',
+ '操作未确认，请重新读取；不会自动重试。':'Outcome unconfirmed; reload first. No automatic retry.'})
+
+
+def effective_language(value):
+    # Preserve Chinese as the reference fallback until OS locale integration is reviewed.
+    return 'en' if value=='en' else 'zh-CN'
+
+
+def tr(text,language):
+    return _EN.get(text,text) if effective_language(language)=='en' else text
