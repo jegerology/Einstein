@@ -26,6 +26,10 @@ _EN.update({'导出本地快照':'Export local snapshot','可显式导出未加�
  '导出未确认，请检查目标文件；不会自动重试。':'Export outcome unconfirmed. Check the destination; no automatic retry.',
  '确认导出未加密快照到所选私有目录？':'Export an unencrypted snapshot to the selected private directory?',
  '正在导出…':'Exporting…','选择位置并导出':'Choose destination and export'})
+_EN.update({'启动管理':'Startup settings','仅保存偏好；尚未注册系统启动项，也不会启动后台服务。':'Preferences only; no OS login registration or background services.',
+ '登录时启动桌面（偏好）':'Launch desktop at login (preference)','后台运行（偏好）':'Background operation (preference)',
+ '偏好已保存；没有注册启动项。':'Preferences saved; no startup entry registered.',
+ '操作未确认，请重新读取；不会自动重试。':'Outcome unconfirmed; reload first. No automatic retry.'})
 
 
 def effective_language(value):

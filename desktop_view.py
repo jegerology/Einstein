@@ -184,6 +184,10 @@ def build_window(directory,registry=None,*,model_port=11434):
             backup_button.pack(side='left',pady=(0,6))
         else:
             backup_button.pack_forget()
+        if current_page=='settings':
+            startup_button.pack(side='left',pady=(0,6))
+        else:
+            startup_button.pack_forget()
         probe_button.configure(state='disabled' if model_busy else 'normal')
         for key,button in nav_buttons.items():
             button.configure(state='disabled' if key==current_page else 'normal')
@@ -233,6 +237,16 @@ def build_window(directory,registry=None,*,model_port=11434):
         backup_dialog,*_=build_backup(root,directory,language)
     backup_button=ttk.Button(actions,text='导出本地快照',command=open_backup)
     root._einstein_backup=backup_button
+    startup_dialog=None
+    def open_startup():
+        nonlocal startup_dialog
+        if startup_dialog is not None and startup_dialog.winfo_exists():
+            startup_dialog.lift()
+            return
+        from startup_dialog import build_dialog as build_startup
+        startup_dialog,*_=build_startup(root,directory,language,on_saved=start)
+    startup_button=ttk.Button(actions,text='启动管理',command=open_startup)
+    root._einstein_startup=startup_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -243,6 +257,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         edit_button.configure(text=tr('界面偏好',language))
         probe_button.configure(text=tr('检测本地模型',language))
         backup_button.configure(text=tr('导出本地快照',language))
+        startup_button.configure(text=tr('启动管理',language))
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
     def poll():
