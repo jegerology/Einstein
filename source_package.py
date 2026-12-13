@@ -29,6 +29,10 @@ task_ledger.py workbench_status.py workspace_admin.py workspace_migration.py
 docs/ARCHITECTURE-V1.md docs/ECOSYSTEM-CONTRACT-V0.1.md
 docs/RESTIC-LOCAL-ADAPTER.md docs/MIGRATION-ENVIRONMENT.md
 TRIAL-WINDOWS.txt trial.cmd
+backup_dialog.py backup_smoke.py model_inventory.py model_inventory_smoke.py
+startup_dialog.py startup_ui_smoke.py environment_lock.py offline_wheel_drill.py
+windows_login.py windows_login_drill.py docs/BACKUP-UI.md docs/MODEL-INVENTORY.md
+docs/DESKTOP-NAVIGATION.md docs/WINDOWS-LOGIN.md docs/ENVIRONMENT-LOCK.md docs/OFFLINE-WHEEL-DRILL.md
 """.split()))
 MANIFEST='SOURCE-MANIFEST.json'
 MAX_FILE=1024*1024
@@ -137,7 +141,7 @@ def smoke(archive,commit,*,gui=False):
         if call('einstein_trial.py',*args,'status')['workspace']['settings']['status']!='available':
             raise RuntimeError('trial status mismatch')
         if gui:
-            for script in ('desktop_smoke.py','preferences_smoke.py'):
+            for script in ('desktop_smoke.py','preferences_smoke.py','model_inventory_smoke.py','backup_smoke.py','startup_ui_smoke.py'):
                 if call(script,'--confirm-synthetic-smoke')['status']!='passed':
                     raise RuntimeError('extracted GUI failed')
     return {'status':'passed','scope':'extracted-source-trial','native_gui':gui}
