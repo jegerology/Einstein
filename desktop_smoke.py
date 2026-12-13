@@ -67,11 +67,29 @@ def smoke(*, confirmed=False):
             wait(root,ready,errors)
             if ttk.Style(root).theme_use()!=initial_theme or font.nametofont('TkDefaultFont',root=root).cget('size')!=initial_font:
                 raise RuntimeError('appearance not reversible')
+            if set_preferences(directory,2,language='en')['status']!='recorded':
+                raise RuntimeError('language edit failed')
+            refresh.invoke()
+            wait(root,lambda:notice.get()=='Loaded (status only)' and not refresh.instate(['disabled']),errors)
+            if ('Preferences','system','en / 100%') not in rows() or table.heading('item','text')!='Item' or refresh.cget('text')!='Refresh':
+                raise RuntimeError('English view not applied')
+            from preferences_dialog import build_dialog
+            dialog,_,_,_,save,_,_=build_dialog(root,directory,ui_language='en')
+            wait(root,lambda:not save.instate(['disabled']),errors)
+            if save.cget('text')!='Save' or dialog.title()!='Einstein | Preferences':
+                raise RuntimeError('English dialog not applied')
+            dialog.destroy()
+            if set_preferences(directory,3,language='zh-CN')['status']!='recorded':
+                raise RuntimeError('language reset failed')
+            refresh.invoke()
+            wait(root,ready,errors)
+            if table.heading('item','text')!='项目':
+                raise RuntimeError('Chinese view not restored')
             system=root.tk.call('tk','windowingsystem')
         finally:
             root.destroy()
     return {'status':'passed','scope':'generated-native-tk-window-smoke',
-            'windowing_system':system,'initial_read':True,'refresh':True,'closed':True,'appearance_applied':True,'appearance_reversible':True}
+            'windowing_system':system,'initial_read':True,'refresh':True,'closed':True,'appearance_applied':True,'appearance_reversible':True,'language_switch':True}
 
 
 def main():
