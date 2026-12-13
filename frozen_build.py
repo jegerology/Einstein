@@ -40,6 +40,11 @@ def advisory_ids(meta):
 
 
 def acquire(wheelhouse):
+    # Compatibility refresh requires independently collected replacement pins.
+    raise ValueError('compatibility refresh: new pins required')
+
+
+def _previous_acquire(wheelhouse):
     requirements=[]
     issues=[]
     audited=set()
