@@ -1,0 +1,2 @@
+# E2G: actual offline installation drill
+Fixed generated pure Python wheels, two disposable venvs, bundled ensurepip, pip --no-index --no-deps --only-binary --require-hashes, no user packages or third-party package downloads. Verify isolated imports A/B/A, tamper rejection in a third environment, preservation of earlier environments. No production install/activation, persistent environment, arbitrary wheel or sandbox guarantee. Dedicated native CI drill on both platforms; three lightweight unit tests. #46 actual CI passed.
