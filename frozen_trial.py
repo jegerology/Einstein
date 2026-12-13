@@ -1,13 +1,33 @@
-"""Restricted frozen diagnostic entry; never treats EXE as Python interpreter."""
+"""Restricted frozen diagnostic entry; no arbitrary worker execution."""
+import json
+import re
 import sys
-from einstein_trial import main
+
+
+def main():
+    args=sys.argv[1:]
+    if args and args[0]=='--internal-model-inventory':
+        if len(args)!=2 or not re.fullmatch(r'[0-9]{1,5}',args[1]) or not 1<=int(args[1])<=65535:
+            return 2
+        from model_inventory import _probe
+        print(json.dumps(_probe(int(args[1])),sort_keys=True))
+        return 0
+    if getattr(sys,'frozen',False):
+        sys._einstein_inventory_worker=True
+    if args==['--confirm-generated-native-smoke']:
+        from desktop_smoke import smoke
+        from preferences_smoke import smoke as preferences
+        from model_inventory_smoke import smoke as models
+        from backup_smoke import smoke as backup
+        from startup_ui_smoke import smoke as startup
+        report={'desktop':smoke(confirmed=True),'preferences':preferences(confirmed=True),
+                'models':models(confirmed=True),'backup':backup(confirmed=True),
+                'startup':startup(confirmed=True)}
+        print(json.dumps(report,sort_keys=True))
+        return 0
+    from einstein_trial import main as trial
+    return trial(args)
 
 
 if __name__=='__main__':
-    if sys.argv[1:]==['--confirm-generated-native-smoke']:
-        import json
-        from desktop_smoke import smoke
-        from preferences_smoke import smoke as preferences
-        print(json.dumps({'desktop':smoke(confirmed=True),'preferences':preferences(confirmed=True)},sort_keys=True))
-    else:
-        raise SystemExit(main())
+    raise SystemExit(main())
