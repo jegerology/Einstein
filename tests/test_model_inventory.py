@@ -52,3 +52,11 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(_parse({'models':[]}),[])
         rows=_parse({'models':[{'name':'b','digest':'b'*64},{'name':'a','digest':'a'*64}]})
         self.assertEqual([r['name'] for r in rows],['a','b'])
+
+    def test_reviewed_frozen_worker_uses_fixed_route(self):
+        from types import SimpleNamespace
+        import sys
+        reply={'status':'reported','models':[],'inference_allowed':False}
+        with patch('model_inventory.sys.frozen',True,create=True),patch('model_inventory.sys._einstein_inventory_worker',True,create=True),patch('model_inventory.subprocess.run',return_value=SimpleNamespace(returncode=0,stdout=json.dumps(reply).encode())) as run:
+            self.assertEqual(inventory(confirmed=True,port=1234),reply)
+            self.assertEqual(run.call_args.args[0],[sys.executable,'--internal-model-inventory','1234'])
