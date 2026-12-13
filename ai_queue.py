@@ -75,9 +75,12 @@ def enqueue(db, job, scope, request_digest, *, grants, confirmed=False):
         return 'queued'
 
 
-def claim_next(db, claim, *, grants, confirmed=False):
+def claim_next(db, claim, *, grants, confirmed=False, expected=None):
     if not _matches(_ID,claim):
         raise ValueError('invalid claim')
+    if expected is not None and (type(expected) is not tuple or len(expected) != 3
+            or not _matches(_ID,expected[0]) or not _scope(expected[1]) or not _matches(_SHA,expected[2])):
+        raise ValueError('invalid expected job')
     if confirmed is not True:
         return {'status':'confirmation-required'}
     if type(grants) is not frozenset or len(grants)>256 or not all(_scope(g) for g in grants):
@@ -96,6 +99,8 @@ def claim_next(db, claim, *, grants, confirmed=False):
             return {'status':'invalid-record'}
         if scope not in grants:
             return {'status':'authorization-required','job':job}
+        if expected is not None and expected != (job,scope,request_digest):
+            return {'status':'request-mismatch'}
         db.execute("UPDATE ai_jobs SET state='running',claim=? WHERE id=? AND state='queued'",(claim,job))
         return {'status':'claimed-not-dispatched','job':job,'scope':scope,'request_digest':request_digest}
 
