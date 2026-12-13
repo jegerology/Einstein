@@ -20,8 +20,9 @@ def _require(condition, label):
 
 
 def _write_secret(path):
-    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as out:
-        out.write(secrets.token_hex(32) + '\n')
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0)
+    with os.fdopen(os.open(path, flags, 0o600), 'wb') as out:
+        out.write((secrets.token_hex(32) + '\n').encode('ascii'))
 
 
 def _digest(path):
