@@ -43,7 +43,7 @@ def view_rows(report):
     return rows
 
 
-def read_view(directory, registry=None):
+def read_report(directory, registry=None):
     from workbench_status import overview
     from bounded_json import MAX_BYTES
     if registry is None:
@@ -60,7 +60,11 @@ def read_view(directory, registry=None):
                 raw=stream.read(MAX_BYTES+1)
         except OSError:
             raw=b''
-    return view_rows(overview(directory, registry_raw=raw))
+    return overview(directory, registry_raw=raw)
+
+
+def read_view(directory, registry=None):
+    return view_rows(read_report(directory, registry))
 
 
 def load_into(output,directory,registry):
@@ -70,16 +74,29 @@ def load_into(output,directory,registry):
         output.put_nowait(('error',[]))
 
 
+def load_window_into(output,directory,registry):
+    try:
+        report=read_report(directory,registry)
+        settings=report['workspace']['settings']
+        output.put_nowait(('ok',view_rows(report),settings.get('values')))
+    except Exception:
+        output.put_nowait(('error',[],None))
+
+
 def build_window(directory,registry=None):
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import ttk,font
+    from desktop_appearance import Appearance
     root=tk.Tk()
     root.title('Einstein | 本地管理中心')
     root.geometry('820x520')
     root.minsize(520,320)
     frame=ttk.Frame(root,padding=16)
     frame.pack(fill='both',expand=True)
-    ttk.Label(frame,text='Einstein 管理中心',font=('TkDefaultFont',18,'bold')).pack(anchor='w')
+    root._einstein_title_font=font.nametofont('TkDefaultFont',root=root).copy()
+    root._einstein_title_font.configure(size=18,weight='bold')
+    ttk.Label(frame,text='Einstein 管理中心',font=root._einstein_title_font).pack(anchor='w')
+    appearance=Appearance(root)
     ttk.Label(frame,text='本地状态 · 偏好可编辑 · 不自动启动组件').pack(anchor='w',pady=(4,12))
     bar=ttk.Frame(frame)
     bar.pack(fill='x')
@@ -96,10 +113,11 @@ def build_window(directory,registry=None):
     table.pack(side='left',fill='both',expand=True,pady=8)
     pending=queue.Queue(maxsize=1)
     busy=False
+    refresh_again=False
     def poll():
-        nonlocal busy
+        nonlocal busy,refresh_again
         try:
-            state,rows=pending.get_nowait()
+            state,rows,values=pending.get_nowait()
         except queue.Empty:
             root.after(100,poll)
             return
@@ -108,17 +126,27 @@ def build_window(directory,registry=None):
             table.delete(*children)
         for row in rows:
             table.insert('','end',values=row)
-        notice.set('读取完成（仅状态）' if state=='ok' else '读取失败，请手动刷新')
+        message='读取完成（仅状态）' if state=='ok' else '读取失败，请手动刷新'
+        if values is not None:
+            try:
+                appearance.apply(values['theme'],values['scale'])
+            except (ValueError,tk.TclError):
+                message='状态已读取，外观应用失败'
+        notice.set(message)
         busy=False
         refresh.configure(state='normal')
+        if refresh_again:
+            refresh_again=False
+            root.after(0,start)
     def start():
-        nonlocal busy
+        nonlocal busy,refresh_again
         if busy:
+            refresh_again=True
             return
         busy=True
         refresh.configure(state='disabled')
         notice.set('正在读取本地状态…')
-        threading.Thread(target=load_into,args=(pending,directory,registry),daemon=True).start()
+        threading.Thread(target=load_window_into,args=(pending,directory,registry),daemon=True).start()
         root.after(100,poll)
     refresh=ttk.Button(bar,text='刷新',command=start)
     refresh.pack(side='right')
@@ -136,8 +164,22 @@ def build_window(directory,registry=None):
 
 
 def launch(directory,registry=None):
-    root,_,_,_=build_window(directory,registry)
-    root.mainloop()
+    from contextlib import nullcontext
+    from pathlib import Path
+    from instance_guard import workspace_instance
+    from workspace_admin import DB_NAME
+    # An uninitialized workspace remains a read-only diagnostic view. Do not
+    # create a lock file that would prevent later explicit initialization.
+    guard=workspace_instance(directory) if (Path(directory)/DB_NAME).is_file() else nullcontext()
+    with guard:
+        root,_,_,_=build_window(directory,registry)
+        try:
+            root.mainloop()
+        finally:
+            try:
+                root.destroy()
+            except Exception:
+                pass
 
 
 def main(argv=None):
