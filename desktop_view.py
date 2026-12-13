@@ -24,7 +24,7 @@ PAGES=(('overview','系统总览'),('tasks','任务中心'),('components','组�
        ('ai','AI 中心'),('ecosystem','生态应用'),('backup','备份迁移'),('settings','系统设置'))
 
 
-def view_rows(report,language='zh-CN',page='overview'):
+def view_rows(report,language='zh-CN',page='overview',model_report=None):
     """Convert the trusted local status contract to a small Chinese view."""
     def label(status):
         return tr(_LABELS.get(status,'未知状态'),language)
@@ -37,6 +37,14 @@ def view_rows(report,language='zh-CN',page='overview'):
     tasks=workspace['tasks']
     if page not in dict(PAGES):
         raise ValueError('unknown page')
+    if page=='ai' and model_report is not None:
+        state={'reported':'已报告','unavailable':'不可用','timed-out':'探测超时',
+               'invalid-response':'响应无效','worker-unavailable':'探测进程不可用',
+               'probing':'正在探测','not-requested':'未探测'}.get(model_report['status'],'未知状态')
+        rows=[(t('本地模型'),t(state),t('模型信息由服务声明，未经身份验证')),
+              (t('AI 调度'),t('未连接'),t('执行入口尚未接入界面'))]
+        rows.extend((m['name'],t('摘要已报告'),m['digest']) for m in model_report['models'])
+        return rows
     if page in ('ai','ecosystem','backup'):
         notices={
             'ai': [('本地模型','未探测','当前界面不发起推理'),('AI 调度','未连接','执行入口尚未接入界面')],
@@ -106,7 +114,7 @@ def load_window_into(output,directory,registry):
         output.put_nowait(('error',None,None))
 
 
-def build_window(directory,registry=None):
+def build_window(directory,registry=None,*,model_port=11434):
     import tkinter as tk
     from tkinter import ttk,font
     from desktop_appearance import Appearance
@@ -135,6 +143,8 @@ def build_window(directory,registry=None):
     panel.pack(side='left',fill='both',expand=True)
     page_title=ttk.Label(panel,text='系统总览',font=root._einstein_title_font)
     page_title.pack(anchor='w',pady=(0,8))
+    actions=ttk.Frame(panel)
+    actions.pack(fill='x')
     table_frame=ttk.Frame(panel)
     table_frame.pack(fill='both',expand=True)
     table=ttk.Treeview(table_frame,columns=('item','state','details'),show='headings',height=14)
@@ -143,7 +153,9 @@ def build_window(directory,registry=None):
         table.column(key,width=width,minwidth=90)
     # Table and scrollbar use the same parent (frame).
     scroll=ttk.Scrollbar(table_frame,orient='vertical',command=table.yview)
-    table.configure(yscrollcommand=scroll.set)
+    hscroll=ttk.Scrollbar(table_frame,orient='horizontal',command=table.xview)
+    table.configure(yscrollcommand=scroll.set,xscrollcommand=hscroll.set)
+    hscroll.pack(side='bottom',fill='x')
     scroll.pack(side='right',fill='y',pady=8)
     table.pack(side='left',fill='both',expand=True,pady=8)
     pending=queue.Queue(maxsize=1)
@@ -153,14 +165,22 @@ def build_window(directory,registry=None):
     current_page='overview'
     last_report=None
     nav_buttons={}
+    model_report=None
+    model_busy=False
+    model_pending=queue.Queue(maxsize=1)
     def render_page():
         page_title.configure(text=tr(dict(PAGES)[current_page],language))
         children=table.get_children()
         if children:
             table.delete(*children)
         if last_report is not None:
-            for row in view_rows(last_report,language,current_page):
+            for row in view_rows(last_report,language,current_page,model_report):
                 table.insert('','end',values=row)
+        if current_page=='ai':
+            probe_button.pack(side='left',pady=(0,6))
+        else:
+            probe_button.pack_forget()
+        probe_button.configure(state='disabled' if model_busy else 'normal')
         for key,button in nav_buttons.items():
             button.configure(state='disabled' if key==current_page else 'normal')
     def select_page(key):
@@ -172,6 +192,33 @@ def build_window(directory,registry=None):
         button.pack(fill='x',pady=(0,6))
         nav_buttons[key]=button
     root._einstein_nav=nav_buttons
+    def model_worker():
+        try:
+            from model_inventory import inventory
+            result=inventory(confirmed=True,port=model_port)
+        except Exception:
+            result={'status':'worker-unavailable','models':[],'inference_allowed':False}
+        model_pending.put_nowait(result)
+    def model_poll():
+        nonlocal model_busy,model_report
+        try:
+            model_report=model_pending.get_nowait()
+        except queue.Empty:
+            root.after(100,model_poll)
+            return
+        model_busy=False
+        render_page()
+    def probe_models():
+        nonlocal model_busy,model_report
+        if current_page!='ai' or model_busy:
+            return
+        model_busy=True
+        model_report={'status':'probing','models':[],'inference_allowed':False}
+        render_page()
+        threading.Thread(target=model_worker,daemon=True).start()
+        root.after(100,model_poll)
+    probe_button=ttk.Button(actions,text='检测本地模型',command=probe_models)
+    root._einstein_probe=probe_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -180,6 +227,7 @@ def build_window(directory,registry=None):
             table.heading(key,text=tr(text,language))
         refresh.configure(text=tr('刷新',language))
         edit_button.configure(text=tr('界面偏好',language))
+        probe_button.configure(text=tr('检测本地模型',language))
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
     def poll():
