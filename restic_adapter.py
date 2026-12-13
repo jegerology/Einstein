@@ -22,6 +22,10 @@ class BackupError(RuntimeError):
     pass
 
 
+class BackupOutcomeUnknown(BackupError):
+    """Dispatch may have created a snapshot; reconcile before retrying."""
+
+
 def _require(condition, label):
     if not condition:
         raise BackupError(label)
@@ -122,10 +126,14 @@ def backup(enrollment, source, *, confirmed=False):
     prefix = source.relative_to('/').as_posix() + '/'
     expected = inventory(source, prefix=prefix)
     before = _snapshots(enrollment)
-    _run(enrollment, 'backup', '--host', 'einstein-local', str(source))
-    after = _snapshots(enrollment)
-    _require(before <= after and len(after - before) == 1, 'snapshot-outcome-unknown')
-    _require(inventory(source, prefix=prefix) == expected, 'source-changed')
+    try:
+        _run(enrollment, 'backup', '--host', 'einstein-local', str(source))
+        after = _snapshots(enrollment)
+        _require(before <= after and len(after - before) == 1, 'snapshot-outcome-unknown')
+        _require(inventory(source, prefix=prefix) == expected, 'source-changed')
+    except (BackupError, OSError, ValueError) as exc:
+        # Even an engine error or timeout is not proof that no snapshot exists.
+        raise BackupOutcomeUnknown('reconcile-before-retry') from exc
     return {'snapshot': (after-before).pop(), 'config_sha256': enrollment.config_sha256,
             'files': expected, 'status': 'backup-recorded-not-restored'}
 
