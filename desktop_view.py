@@ -6,6 +6,7 @@ The UI performs status reads off the main thread, one at a time.
 import argparse
 import queue
 import threading
+from desktop_language import tr,effective_language
 
 _LABELS = {
     'available':'可用','unavailable':'不可用','partial':'部分异常',
@@ -19,27 +20,29 @@ _LABELS = {
 }
 
 
-def view_rows(report):
+def view_rows(report,language='zh-CN'):
     """Convert the trusted local status contract to a small Chinese view."""
     def label(status):
-        return _LABELS.get(status,'未知状态')
+        return tr(_LABELS.get(status,'未知状态'),language)
+    def t(text):
+        return tr(text,language)
     foundation=report['foundation']
     workspace=report['workspace']
     components=report['components']
     settings=workspace['settings']
     tasks=workspace['tasks']
-    rows=[('核心',label(foundation['core']),'基础状态，不代表生产验收'),
-          ('设置',label(settings['status']),''),
-          ('任务历史',label(tasks['status']),''),
-          ('组件',label(components['state']),'')]
+    rows=[(t('核心'),label(foundation['core']),t('基础状态，不代表生产验收')),
+          (t('设置'),label(settings['status']),''),
+          (t('任务历史'),label(tasks['status']),''),
+          (t('组件'),label(components['state']),'')]
     if settings['status']=='available':
         v=settings['values']
-        rows.append(('界面偏好',str(v['theme']),f"{v['language']} / {v['scale']}%"))
+        rows.append((t('界面偏好'),str(v['theme']),f"{v['language']} / {v['scale']}%"))
     if tasks['status']=='available':
-        for t in tasks['recent'][:20]:
-            rows.append(('任务 / '+t['job'],label(t['state']),f"记录槽位 {t['slot']}"))
+        for task in tasks['recent'][:20]:
+            rows.append((t('任务 / ')+task['job'],label(task['state']),tr('记录槽位 ',language)+str(task['slot'])))
     for c in components['components'][:128]:
-        rows.append(('组件 / '+c['id'],label(c['status']),''))
+        rows.append((t('组件 / ')+c['id'],label(c['status']),''))
     return rows
 
 
@@ -78,7 +81,9 @@ def load_window_into(output,directory,registry):
     try:
         report=read_report(directory,registry)
         settings=report['workspace']['settings']
-        output.put_nowait(('ok',view_rows(report),settings.get('values')))
+        values=settings.get('values')
+        language=effective_language(values['language']) if values is not None else 'zh-CN'
+        output.put_nowait(('ok',view_rows(report,language),values))
     except Exception:
         output.put_nowait(('error',[],None))
 
@@ -95,9 +100,11 @@ def build_window(directory,registry=None):
     frame.pack(fill='both',expand=True)
     root._einstein_title_font=font.nametofont('TkDefaultFont',root=root).copy()
     root._einstein_title_font.configure(size=18,weight='bold')
-    ttk.Label(frame,text='Einstein 管理中心',font=root._einstein_title_font).pack(anchor='w')
+    title_label=ttk.Label(frame,text='Einstein 管理中心',font=root._einstein_title_font)
+    title_label.pack(anchor='w')
     appearance=Appearance(root)
-    ttk.Label(frame,text='本地状态 · 偏好可编辑 · 不自动启动组件').pack(anchor='w',pady=(4,12))
+    subtitle=ttk.Label(frame,text='本地状态 · 偏好可编辑 · 不自动启动组件')
+    subtitle.pack(anchor='w',pady=(4,12))
     bar=ttk.Frame(frame)
     bar.pack(fill='x')
     notice=tk.StringVar(value='未读取')
@@ -114,8 +121,17 @@ def build_window(directory,registry=None):
     pending=queue.Queue(maxsize=1)
     busy=False
     refresh_again=False
+    language='zh-CN'
+    def translate_chrome():
+        root.title(tr('Einstein | 本地管理中心',language))
+        title_label.configure(text=tr('Einstein 管理中心',language))
+        subtitle.configure(text=tr('本地状态 · 偏好可编辑 · 不自动启动组件',language))
+        for key,text in (('item','项目'),('state','状态'),('details','说明')):
+            table.heading(key,text=tr(text,language))
+        refresh.configure(text=tr('刷新',language))
+        edit_button.configure(text=tr('界面偏好',language))
     def poll():
-        nonlocal busy,refresh_again
+        nonlocal busy,refresh_again,language
         try:
             state,rows,values=pending.get_nowait()
         except queue.Empty:
@@ -128,11 +144,13 @@ def build_window(directory,registry=None):
             table.insert('','end',values=row)
         message='读取完成（仅状态）' if state=='ok' else '读取失败，请手动刷新'
         if values is not None:
+            language=effective_language(values['language'])
+            translate_chrome()
             try:
                 appearance.apply(values['theme'],values['scale'])
             except (ValueError,tk.TclError):
                 message='状态已读取，外观应用失败'
-        notice.set(message)
+        notice.set(tr(message,language))
         busy=False
         refresh.configure(state='normal')
         if refresh_again:
@@ -145,7 +163,7 @@ def build_window(directory,registry=None):
             return
         busy=True
         refresh.configure(state='disabled')
-        notice.set('正在读取本地状态…')
+        notice.set(tr('正在读取本地状态…',language))
         threading.Thread(target=load_window_into,args=(pending,directory,registry),daemon=True).start()
         root.after(100,poll)
     refresh=ttk.Button(bar,text='刷新',command=start)
@@ -157,8 +175,9 @@ def build_window(directory,registry=None):
             dialog.lift()
             return
         from preferences_dialog import build_dialog
-        dialog,*_=build_dialog(root,directory,on_saved=start)
-    ttk.Button(bar,text='界面偏好',command=edit_preferences).pack(side='right',padx=6)
+        dialog,*_=build_dialog(root,directory,on_saved=start,ui_language=language)
+    edit_button=ttk.Button(bar,text='界面偏好',command=edit_preferences)
+    edit_button.pack(side='right',padx=6)
     root.after(0,start)
     return root,table,refresh,notice
 
