@@ -1,0 +1,32 @@
+name: Foundation acceptance
+on:
+  push:
+    branches: [chatgpt/foundation-v2-admin]
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.repository == 'jegerology/Einstein' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - name: Checkout exact public commit without stored credentials
+        shell: bash
+        run: |
+          git init .
+          git remote add origin https://github.com/jegerology/Einstein.git
+          git -c credential.helper= fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Record runtime and run standard-library suite
+        shell: bash
+        run: |
+          python --version
+          python -m unittest discover -s tests -v
