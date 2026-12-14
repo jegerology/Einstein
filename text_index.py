@@ -159,3 +159,16 @@ def search(directory,query,*,limit=50):
         rows=db.execute('SELECT relative_path,sha256,size_bytes FROM documents WHERE instr(folded_text,?)>0 ORDER BY relative_path LIMIT ?',(_fold(query.strip()),limit+1)).fetchall()
     return {'status':'available','revision':rev,'matches':[dict(relative_path=r[0],sha256=r[1],size_bytes=r[2]) for r in rows[:limit]],
             'more':len(rows)>limit,'snapshot_only':True,'source_freshness_checked':False,'network_used':False}
+
+
+def inspect(directory):
+    root=_folder(directory)
+    if not any(root.iterdir()):
+        return {'status':'uninitialized'}
+    with closing(_connect(root)) as db:
+        db.execute('BEGIN')
+        rev=_revision(db)
+        count=db.execute('SELECT COUNT(*) FROM documents').fetchone()[0]
+        if not 0<=count<=MAX_DOCS:
+            raise ValueError('index count invalid')
+    return {'status':'available','revision':rev,'documents':count}
