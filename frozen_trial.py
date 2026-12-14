@@ -14,6 +14,9 @@ def main():
         return 0
     if getattr(sys,'frozen',False):
         sys._einstein_inventory_worker=True
+    if args and args[0]=='--internal-maintenance-worker':
+        from maintenance_worker import main as worker
+        return worker(args[1:])
     if not args:
         from workspace_launcher import choose_workspace
         return choose_workspace()
@@ -25,7 +28,8 @@ def main():
         from startup_ui_smoke import smoke as startup
         from workspace_launcher_smoke import smoke as picker
         from runtime_ui_smoke import smoke as runtime
-        checks={'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+        from maintenance_worker_drill import drill as worker_drill
+        checks={'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2
