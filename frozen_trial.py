@@ -29,7 +29,8 @@ def main():
         from workspace_launcher_smoke import smoke as picker
         from runtime_ui_smoke import smoke as runtime
         from maintenance_worker_drill import drill as worker_drill
-        checks={'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+        from personal_task_ui_smoke import smoke as personal
+        checks={'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2
