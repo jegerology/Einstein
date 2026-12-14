@@ -17,17 +17,18 @@ def main():
     if not args:
         from workspace_launcher import choose_workspace
         return choose_workspace()
-    if args==['--confirm-generated-native-smoke']:
+    if len(args)==2 and args[0]=='--confirm-generated-native-smoke':
         from desktop_smoke import smoke
         from preferences_smoke import smoke as preferences
         from model_inventory_smoke import smoke as models
         from backup_smoke import smoke as backup
         from startup_ui_smoke import smoke as startup
         from workspace_launcher_smoke import smoke as picker
-        report={'picker':picker(confirmed=True),'desktop':smoke(confirmed=True),'preferences':preferences(confirmed=True),
-                'models':models(confirmed=True),'backup':backup(confirmed=True),
-                'startup':startup(confirmed=True)}
-        print(json.dumps(report,sort_keys=True))
+        checks={'picker':picker,'desktop':smoke,'preferences':preferences,
+                'models':models,'backup':backup,'startup':startup}
+        if args[1] not in checks:
+            return 2
+        print(json.dumps(checks[args[1]](confirmed=True),sort_keys=True))
         return 0
     from einstein_trial import main as trial
     return trial(args)
