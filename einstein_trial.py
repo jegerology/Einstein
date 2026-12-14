@@ -16,6 +16,9 @@ def main(argv=None):
     sub.add_parser('status')
     desktop=sub.add_parser('desktop')
     desktop.add_argument('--registry')
+    login=sub.add_parser('login')
+    login.add_argument('--confirm-manual-entry',action='store_true',required=True)
+    login.add_argument('--safe-mode',action='store_true')
     a=parser.parse_args(argv)
     try:
         if a.operation=='init':
@@ -24,6 +27,12 @@ def main(argv=None):
         elif a.operation=='status':
             from workbench_status import overview
             result=overview(a.directory)
+        elif a.operation=='login':
+            from startup_control import login_entry
+            result=login_entry(a.directory,confirmed=a.confirm_manual_entry,safe_mode=a.safe_mode)
+            if result['status']=='desktop-unavailable':
+                print(json.dumps(result,sort_keys=True))
+                return 1
         else:
             from desktop_view import launch
             launch(a.directory,a.registry)
