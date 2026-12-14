@@ -60,7 +60,10 @@ def search(directory,query,*,confirmed=False,limit=100):
                         skipped+=1
                         continue
                     try:
-                        info=entry.stat(follow_symlinks=False)
+                        # Windows DirEntry.stat may report st_dev=0; use lstat
+                        # consistently rather than dropping valid files.
+                        path=Path(entry.path)
+                        info=path.lstat()
                         attrs=getattr(info,'st_file_attributes',0)
                         if (info.st_dev!=dev or stat.S_ISLNK(info.st_mode)
                                 or attrs & getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',1024)
@@ -68,7 +71,6 @@ def search(directory,query,*,confirmed=False,limit=100):
                                 or attrs & getattr(stat,'FILE_ATTRIBUTE_SYSTEM',4)):
                             skipped+=1
                             continue
-                        path=Path(entry.path)
                         if stat.S_ISDIR(info.st_mode):
                             if depth<MAX_DEPTH:
                                 stack.append((path,depth+1))
