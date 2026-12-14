@@ -10,8 +10,9 @@ import model_inventory
 def _worker(out,action,directory,port,args):
     try:
         if action=='initialize':
-            history.initialize(directory,confirmed=True)
-            result=history.listing(directory)
+            result=history.initialize(directory,confirmed=True)
+            if result['status']=='available':
+                result=history.listing(directory)
         elif action=='listing':
             result=history.listing(directory,offset=args[0])
         elif action=='create':
