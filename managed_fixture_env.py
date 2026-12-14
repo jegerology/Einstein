@@ -88,16 +88,16 @@ def _healthy(root,generation,version):
         return False
 
 
-def status(directory,component):
+def status(directory,component,*,revoked=frozenset()):
     root=_root(directory)
-    if component not in _COMPONENTS:
-        raise ValueError('generated components only')
+    if component not in _COMPONENTS or type(revoked) is not frozenset or any(type(x) is not str or not re.fullmatch(r'[a-f0-9]{64}',x) for x in revoked):
+        raise ValueError('generated components and valid revocations only')
     with closing(_connect(root)) as db:
         row=_read(db,component)
     if row is None:
         return {'status':'missing','revision':-1,'version':None,'generation':None}
     revision,generation,version,previous,previous_version=row
-    return {'status':'healthy' if _healthy(root,generation,version) else 'broken',
+    return {'status':'healthy' if _DIGEST.get(version) not in revoked and _healthy(root,generation,version) else 'broken',
             'revision':revision,'version':version,'generation':generation,
             'previous':previous,'previous_version':previous_version}
 
@@ -109,7 +109,7 @@ def maintain(directory,component,*,allowed=VERSIONS,revoked=frozenset(),mode='au
             or type(fail_health) is not bool):
         raise ValueError('generated maintenance only')
     root=_root(directory)
-    old=status(root,component)
+    old=status(root,component,revoked=revoked)
     catalog=tuple(dict(component=component,api='v1',platform='generated',
                        runtime='python',version=v,digest=_DIGEST[v]) for v in allowed)
     decision=plan(component,api='v1',platform='generated',runtime='python',
@@ -142,14 +142,14 @@ def maintain(directory,component,*,allowed=VERSIONS,revoked=frozenset(),mode='au
                        'revision=excluded.revision,generation=excluded.generation,version=excluded.version,'
                        'previous=excluded.previous,previous_version=excluded.previous_version',
                        (component,old['revision']+1,generation,version,previous,previous_version))
-    return {'status':'activated','active':status(root,component)}
+    return {'status':'activated','active':status(root,component,revoked=revoked)}
 
 
 def rollback(directory,component,*,revoked=frozenset(),confirmed=False):
     if confirmed is not True or component not in _COMPONENTS or type(revoked) is not frozenset:
         raise ValueError('explicit generated rollback required')
     root=_root(directory)
-    old=status(root,component)
+    old=status(root,component,revoked=revoked)
     previous=old.get('previous')
     version=old.get('previous_version')
     if not previous or version not in VERSIONS or _DIGEST[version] in revoked:
@@ -165,4 +165,4 @@ def rollback(directory,component,*,revoked=frozenset(),confirmed=False):
             # Do not make the possibly defective current generation a rollback target.
             db.execute('UPDATE active SET revision=revision+1,generation=?,version=?,previous=NULL,'
                        'previous_version=NULL WHERE component=?',(previous,version,component))
-    return {'status':'rolled-back','active':status(root,component)}
+    return {'status':'rolled-back','active':status(root,component,revoked=revoked)}
