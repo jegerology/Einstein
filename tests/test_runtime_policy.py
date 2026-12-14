@@ -67,3 +67,26 @@ class RuntimePolicyTests(unittest.TestCase):
         revision=policy.read(self.root)['revision']
         self.configure()
         self.assertEqual(policy.configure(self.root,revision,mode='online',interval=3600,confirmed=True)['status'],'stale')
+
+    def test_manual_claim_shares_unknown_gate(self):
+        self.configure()
+        with patch('installed_runtime.ensure',side_effect=RuntimeError('unknown')) as ensure:
+            self.assertEqual(policy.manual_tick(self.root,now=100,confirmed=True)['status'],'reconcile-required')
+            self.assertEqual(policy.tick(self.root,now=10000)['status'],'reconcile-required')
+            self.assertEqual(policy.manual_tick(self.root,now=10000,confirmed=True)['status'],'reconcile-required')
+            ensure.assert_called_once()
+
+    def test_manual_attempt_consumes_periodic_interval(self):
+        self.configure()
+        with patch('installed_runtime.ensure',return_value={'status':'healthy'}) as ensure:
+            self.assertEqual(policy.manual_tick(self.root,now=100,confirmed=True)['status'],'completed')
+            self.assertEqual(policy.tick(self.root,now=101)['status'],'not-due')
+            self.assertEqual(policy.manual_tick(self.root,now=101,confirmed=True)['status'],'completed')
+            self.assertEqual(ensure.call_count,2)
+
+    def test_manual_cannot_bypass_claim(self):
+        self.configure()
+        self.assertEqual(policy.claim(self.root,now=100)['status'],'claimed')
+        with patch('installed_runtime.ensure') as ensure:
+            self.assertEqual(policy.manual_tick(self.root,now=101,confirmed=True)['status'],'reconcile-required')
+            ensure.assert_not_called()
