@@ -30,10 +30,14 @@ def _unique(pairs):
     return result
 
 
+def _constant(value):
+    raise ValueError('nonfinite JSON')
+
+
 def _decode(raw):
     if len(raw) > _MAX:
         raise ValueError('oversize')
-    return json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+    return json.loads(raw.decode('utf-8'), object_pairs_hook=_unique,parse_constant=_constant)
 
 
 def _digest(value):
@@ -117,8 +121,14 @@ def infer(request, *, grants=frozenset(), enabled=False, confirmed=False, port=1
     if tuple(request[k] for k in ('app','workspace','model','digest')) not in grants:
         return _result('authorization-required')
     raw = json.dumps(request,ensure_ascii=False).encode('utf-8')
+    if getattr(sys,'frozen',False):
+        if getattr(sys,'_einstein_inference_worker',False) is not True:
+            return _result('worker-unavailable')
+        args=[sys.executable,'--internal-local-inference',str(port)]
+    else:
+        args=[sys.executable,'-I','-S',str(Path(__file__).resolve()),str(port)]
     try:
-        p = subprocess.run([sys.executable,'-I','-S',str(Path(__file__).resolve()),str(port)],
+        p = subprocess.run(args,
                            input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                            timeout=timeout,check=False)
     except OSError:
@@ -140,12 +150,17 @@ def infer(request, *, grants=frozenset(), enabled=False, confirmed=False, port=1
         return _result('outcome-unknown')
 
 
-if __name__ == '__main__':
-    if len(sys.argv)!=2 or not re.fullmatch(r'[0-9]{1,5}',sys.argv[1]) or not 1<=int(sys.argv[1])<=65535:
-        raise SystemExit(2)
+def worker_main(args):
+    if len(args)!=1 or not re.fullmatch(r'[0-9]{1,5}',args[0]) or not 1<=int(args[0])<=65535:
+        return 2
     try:
         req = _decode(sys.stdin.buffer.read(_MAX+1))
-        reply = _worker(int(sys.argv[1]),req)
+        reply = _worker(int(args[0]),req)
     except (ValueError,RecursionError):
         reply = _result('rejected')
     print(json.dumps(reply))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(worker_main(sys.argv[1:]))
