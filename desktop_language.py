@@ -30,6 +30,33 @@ _EN.update({'启动管理':'Startup settings','仅保存偏好；尚未注册系
  '登录时启动桌面（偏好）':'Launch desktop at login (preference)','后台运行（偏好）':'Background operation (preference)',
  '偏好已保存；没有注册启动项。':'Preferences saved; no startup entry registered.',
  '操作未确认，请重新读取；不会自动重试。':'Outcome unconfirmed; reload first. No automatic retry.'})
+_EN.update({
+ "运行环境诊断": "Runtime diagnostic",
+ "独立 Python 诊断版：不修改系统 Python，也不接管其他应用。": "Standalone Python diagnostic; no system Python or other app changes.",
+ "请选择单独的私有测试目录；不要使用真实项目或现有程序目录。": "Select a separate private test folder; no actual projects or program folders.",
+ "请选择目录": "Choose a directory",
+ "选择目录": "Choose directory",
+ "检测": "Inspect",
+ "离线安装或修复": "Offline install or repair",
+ "联网安装或修复": "Online install or repair",
+ "目录已选择，尚未检测": "Directory selected; not inspected",
+ "正在检测或维护…": "Inspecting or maintaining…",
+ "允许从固定官方来源下载约 22–31 MB 的 Python 测试运行时并部署？": "Allow download and deployment of a pinned Python test runtime (about 22–31 MB) from the fixed official source?",
+ "确认在所选独立测试目录执行检测或离线维护？": "Confirm inspection or offline maintenance in the selected separate test folder?",
+ "测试目录尚未初始化": "Test store not initialized",
+ "尚未部署": "Not deployed",
+ "环境健康，可复用": "Healthy; reusable",
+ "环境损坏": "Runtime damaged",
+ "已部署或修复": "Deployed or repaired",
+ "离线缓存不可用": "Offline cache unavailable",
+ "目录不符合要求": "Directory rejected",
+ "缓存需要检查": "Cache needs review",
+ "环境保留数量已达上限": "Generation retention limit reached",
+ "版本已撤销": "Version revoked",
+ "部署测试失败，未启用新环境": "Deployment test failed; no new generation activated",
+ "状态已变化，请重新检测": "State changed; inspect again",
+ "结果未确认，请重新检测；不会自动重试。": "Outcome unconfirmed; inspect again. No automatic retry."
+})
 
 
 def effective_language(value):

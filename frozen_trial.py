@@ -24,7 +24,8 @@ def main():
         from backup_smoke import smoke as backup
         from startup_ui_smoke import smoke as startup
         from workspace_launcher_smoke import smoke as picker
-        checks={'picker':picker,'desktop':smoke,'preferences':preferences,
+        from runtime_ui_smoke import smoke as runtime
+        checks={'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2

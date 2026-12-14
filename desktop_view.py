@@ -128,7 +128,10 @@ def build_window(directory,registry=None,*,model_port=11434):
     root._einstein_title_font.configure(size=18,weight='bold')
     title_label=ttk.Label(frame,text='Einstein 管理中心',font=root._einstein_title_font)
     title_label.pack(anchor='w')
-    appearance=Appearance(root)
+    try:
+        appearance=Appearance(root)
+    except Exception:
+        appearance=None
     subtitle=ttk.Label(frame,text='本地状态 · 偏好可编辑 · 不自动启动组件')
     subtitle.pack(anchor='w',pady=(4,12))
     bar=ttk.Frame(frame)
@@ -188,6 +191,10 @@ def build_window(directory,registry=None,*,model_port=11434):
             startup_button.pack(side='left',pady=(0,6))
         else:
             startup_button.pack_forget()
+        if current_page=='components':
+            runtime_button.pack(side='left',pady=(0,6))
+        else:
+            runtime_button.pack_forget()
         probe_button.configure(state='disabled' if model_busy else 'normal')
         for key,button in nav_buttons.items():
             button.configure(state='disabled' if key==current_page else 'normal')
@@ -247,6 +254,16 @@ def build_window(directory,registry=None,*,model_port=11434):
         startup_dialog,*_=build_startup(root,directory,language,on_saved=start)
     startup_button=ttk.Button(actions,text='启动管理',command=open_startup)
     root._einstein_startup=startup_button
+    runtime_dialog=None
+    def open_runtime():
+        nonlocal runtime_dialog
+        if runtime_dialog is not None and runtime_dialog.winfo_exists():
+            runtime_dialog.lift()
+            return
+        from runtime_dialog import build_dialog as build_runtime
+        runtime_dialog,*_=build_runtime(root,directory,language)
+    runtime_button=ttk.Button(actions,text='运行环境诊断',command=open_runtime)
+    root._einstein_runtime=runtime_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -258,6 +275,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         probe_button.configure(text=tr('检测本地模型',language))
         backup_button.configure(text=tr('导出本地快照',language))
         startup_button.configure(text=tr('启动管理',language))
+        runtime_button.configure(text=tr('运行环境诊断',language))
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
     def poll():
@@ -273,6 +291,8 @@ def build_window(directory,registry=None,*,model_port=11434):
             language=effective_language(values['language'])
             translate_chrome()
             try:
+                if appearance is None:
+                    raise ValueError('appearance unavailable')
                 appearance.apply(values['theme'],values['scale'])
             except (ValueError,tk.TclError):
                 message='状态已读取，外观应用失败'
@@ -305,6 +325,15 @@ def build_window(directory,registry=None,*,model_port=11434):
         dialog,*_=build_dialog(root,directory,on_saved=start,ui_language=language)
     edit_button=ttk.Button(bar,text='界面偏好',command=edit_preferences)
     edit_button.pack(side='right',padx=6)
+    def request_close():
+        # WM close must not interrupt an outstanding write or Tk worker result.
+        if busy or model_busy or any(getattr(child,'_einstein_busy',lambda:False)()
+                                    for child in root.winfo_children()):
+            return False
+        root.destroy()
+        return True
+    root._einstein_request_close=request_close
+    root.protocol('WM_DELETE_WINDOW',request_close)
     root.after(0,start)
     return root,table,refresh,notice
 

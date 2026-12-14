@@ -28,7 +28,11 @@ snapshot_manifest.py sqlite_recovery.py ssh_profile.py startup_control.py startu
 task_ledger.py workbench_status.py workspace_admin.py workspace_migration.py
 docs/ARCHITECTURE-V1.md docs/ECOSYSTEM-CONTRACT-V0.1.md
 docs/RESTIC-LOCAL-ADAPTER.md docs/MIGRATION-ENVIRONMENT.md
-TRIAL-WINDOWS.txt trial.cmd workspace_launcher.py workspace_launcher_smoke.py docs/WORKSPACE-LAUNCHER.md
+TRIAL-WINDOWS.txt trial.cmd
+runtime_dialog.py runtime_ui_smoke.py runtime_bootstrap.py runtime_cache.py installed_runtime.py
+ dependency_policy.py managed_fixture_env.py maintenance_contract.py contracts/maintenance-v1-draft.json
+ docs/RUNTIME-UI.md docs/RUNTIME-BOOTSTRAP.md docs/RUNTIME-CACHE.md docs/INSTALLED-RUNTIME.md
+ docs/MANAGED-DEPENDENCIES.md docs/INDEPENDENT-MAINTENANCE.md workspace_launcher.py workspace_launcher_smoke.py docs/WORKSPACE-LAUNCHER.md
 backup_dialog.py backup_smoke.py model_inventory.py model_inventory_smoke.py
 startup_dialog.py startup_ui_smoke.py environment_lock.py offline_wheel_drill.py
 windows_login.py windows_login_drill.py docs/BACKUP-UI.md docs/MODEL-INVENTORY.md
@@ -141,7 +145,7 @@ def smoke(archive,commit,*,gui=False):
         if call('einstein_trial.py',*args,'status')['workspace']['settings']['status']!='available':
             raise RuntimeError('trial status mismatch')
         if gui:
-            for script in ('desktop_smoke.py','preferences_smoke.py','model_inventory_smoke.py','backup_smoke.py','startup_ui_smoke.py','workspace_launcher_smoke.py'):
+            for script in ('desktop_smoke.py','preferences_smoke.py','model_inventory_smoke.py','backup_smoke.py','startup_ui_smoke.py','workspace_launcher_smoke.py','runtime_ui_smoke.py'):
                 if call(script,'--confirm-synthetic-smoke')['status']!='passed':
                     raise RuntimeError('extracted GUI failed')
     return {'status':'passed','scope':'extracted-source-trial','native_gui':gui}
