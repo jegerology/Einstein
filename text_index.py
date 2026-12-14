@@ -6,6 +6,7 @@ Index contains private text; keep it local and protect it like original files.
 """
 from contextlib import closing
 import hashlib
+import docx_text
 import os
 from pathlib import Path,PurePosixPath
 import sqlite3
@@ -18,7 +19,7 @@ MAX_DOCS=128
 MAX_FILE=128*1024
 MAX_TOTAL=4*1024*1024
 MAX_PATH=512
-EXTENSIONS={'.txt','.md','.csv','.tsv'}
+EXTENSIONS={'.txt','.md','.csv','.tsv','.docx'}
 
 
 def _folder(value):
@@ -104,8 +105,16 @@ def _load(root,relative):
                 or (i<len(parts)-1 and not stat.S_ISDIR(info.st_mode))):
             raise ValueError('unsafe source member')
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or p.suffix.lower() not in EXTENSIONS
-            or info.st_size>MAX_FILE):
+            or info.st_size>(docx_text.MAX_ARCHIVE if p.suffix.lower()=='.docx' else MAX_FILE)):
         raise ValueError('unsupported file')
+    if p.suffix.lower()=='.docx':
+        result=docx_text.extract(p,confirmed=True)
+        if p.stat().st_mtime_ns!=info.st_mtime_ns or p.stat().st_size!=info.st_size:
+            raise ValueError('source changed')
+        folded=_fold(result['text'])
+        if '\x00' in folded or len(folded.encode('utf-8'))>MAX_FILE*4:
+            raise ValueError('normalized text budget')
+        return (relative,result['source_sha256'],folded,info.st_size)
     with p.open('rb') as f:
         data=f.read(MAX_FILE+1)
     if len(data)!=info.st_size or len(data)>MAX_FILE or p.stat().st_mtime_ns!=info.st_mtime_ns:

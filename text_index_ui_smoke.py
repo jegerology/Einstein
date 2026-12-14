@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import tempfile
+import zipfile
 from unittest.mock import patch
 
 from desktop_smoke import wait
@@ -22,7 +23,11 @@ def smoke(confirmed=False):
         store=base/'index';store.mkdir()
         initialize(workspace)
         before=(workspace/DB_NAME).read_bytes()
-        doc=source/'实验.txt';doc.write_text('催化 mechanism',encoding='utf-8')
+        doc=source/'实验.docx'
+        with zipfile.ZipFile(doc,'w') as z:
+            z.writestr('[Content_Types].xml','<Types/>')
+            z.writestr('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>催化 mechanism</w:t></w:r></w:p></w:body></w:document>')
+        original_bytes=doc.read_bytes()
         (source/'unselected.txt').write_text('催化 unrelated',encoding='utf-8')
         root,_,_,notice=build_window(workspace)
         errors=[]
@@ -61,9 +66,9 @@ def smoke(confirmed=False):
             ui['run'].invoke()
             wait(root,lambda:not win._einstein_busy(),errors)
             keys=ui['table'].get_children()
-            if len(keys)!=1 or ui['table'].item(keys[0],'values')[0]!='实验.txt':
+            if len(keys)!=1 or ui['table'].item(keys[0],'values')[0]!='实验.docx':
                 raise RuntimeError('selected text result mismatch')
-            if doc.read_text(encoding='utf-8')!='催化 mechanism' or (workspace/DB_NAME).read_bytes()!=before:
+            if doc.read_bytes()!=original_bytes or (workspace/DB_NAME).read_bytes()!=before:
                 raise RuntimeError('source or workspace mutated')
             win.destroy()
         finally:

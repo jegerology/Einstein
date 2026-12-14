@@ -32,8 +32,8 @@ def build_dialog(parent,workspace,language='zh-CN'):
     win.transient(parent)
     win.geometry('900x560')
     frame=ttk.Frame(win,padding=12);frame.pack(fill='both',expand=True)
-    ttk.Label(frame,text=t('只索引明确选择的 UTF-8 文本文件。索引含私人文本且未加密；搜索的是快照，不保证原件最新。',
-                          'Index only explicitly selected UTF-8 text files. The local index is unencrypted; results are a snapshot, not guaranteed fresh.'),wraplength=850).pack(anchor='w')
+    ttk.Label(frame,text=t('只索引明确选择的 UTF-8 文本和 DOCX 正文。索引含私人文本且未加密；搜索的是快照，不保证原件最新。',
+                          'Index only selected UTF-8 text files and DOCX main-body text. The local index is unencrypted; results are a snapshot, not guaranteed fresh.'),wraplength=850).pack(anchor='w')
     root=None
     source=None
     files=()
@@ -139,7 +139,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
         nonlocal files
         if busy or source is None:
             return
-        chosen=filedialog.askopenfilenames(parent=win,initialdir=str(source),filetypes=[('UTF-8 text','*.txt *.md *.csv *.tsv')])
+        chosen=filedialog.askopenfilenames(parent=win,initialdir=str(source),filetypes=[('Supported documents','*.txt *.md *.csv *.tsv *.docx')])
         if not chosen:
             return
         try:
@@ -167,7 +167,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
     reload=ttk.Button(pathbar,text=t('读取','Reload'),command=lambda:start('inspect'))
     setup=ttk.Button(pathbar,text=t('初始化','Initialize'),command=initialize)
     choose_source=ttk.Button(srcbar,text=t('资料目录','Source folder'),command=select_source)
-    choose_files=ttk.Button(filebar,text=t('选择文本文件','Choose text files'),command=select_files)
+    choose_files=ttk.Button(filebar,text=t('选择资料文件','Choose documents'),command=select_files)
     rebuild=ttk.Button(filebar,text=t('建立或重建索引','Build/rebuild index'),command=reindex)
     run=ttk.Button(searchbar,text=t('全文搜索','Search text'),command=search)
     for b in (choose_index,reload,setup,choose_source,choose_files,rebuild,run):
