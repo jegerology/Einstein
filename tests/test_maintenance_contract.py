@@ -58,3 +58,37 @@ class MaintenanceContractTests(unittest.TestCase):
             self.assertEqual(self.call(intent=self.intent|changes),'invalid')
         for raw in (b'{"schema":1,"schema":1}',b' '*4097,b'\xff',b'['*2000):
             with self.assertRaises(ValueError): parse(raw)
+
+    def test_reference_imports_without_einstein_tree(self):
+        from pathlib import Path
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        module=Path(__file__).resolve().parents[1]/'maintenance_contract.py'
+        with tempfile.TemporaryDirectory(prefix='independent-owner-') as tmp:
+            root=Path(tmp).resolve()
+            shutil.copyfile(module,root/'maintenance_contract.py')
+            payload=json.dumps({'owner':self.owner,'intent':self.intent})
+            script=(
+                "import importlib.util,json,sys;"
+                "s=importlib.util.spec_from_file_location('maintenance_contract',sys.argv[1]);"
+                "m=importlib.util.module_from_spec(s);s.loader.exec_module(m);"
+                "p=json.loads(sys.stdin.read());"
+                "print(json.dumps(m.review(json.dumps(p['intent']).encode(),owner=p['owner'])))"
+            )
+            result=subprocess.run([sys.executable,'-I','-S','-c',script,str(root/'maintenance_contract.py')],
+                                  input=payload,text=True,capture_output=True,timeout=10,cwd=root)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout)['status'],'owner-plan-required')
+            self.assertFalse(json.loads(result.stdout)['execution_allowed'])
+
+    def test_machine_readable_contract_matches_reference(self):
+        from pathlib import Path
+        import maintenance_contract as reference
+        contract=json.loads((Path(__file__).resolve().parents[1]/'contracts/maintenance-v1-draft.json').read_text(encoding='utf-8'))
+        self.assertEqual(set(contract['applications']),reference._APPS)
+        self.assertEqual(set(contract['operations']),reference._OPS)
+        self.assertEqual(set(contract['fields']),reference._FIELDS)
+        self.assertEqual(contract['max_request_bytes'],reference._MAX)
+        self.assertFalse(contract['authority']['execution_allowed'])
