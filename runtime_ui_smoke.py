@@ -91,6 +91,35 @@ def smoke(confirmed=False):
                         root.update()
                         release.set()
                         wait(root,lambda:message.get()=='尚未部署',errors)
+            import runtime_policy
+            setup,save,run,mode,hours,session_text=win._einstein_policy
+            with patch('tkinter.messagebox.askyesno',return_value=True):
+                setup.invoke()
+                wait(root,lambda:message.get()=='维护策略已读取',errors)
+                if mode.get()!='manual':
+                    raise RuntimeError('policy default mismatch')
+                mode.set('offline')
+                hours.set('1')
+                save.invoke()
+                wait(root,lambda:message.get()=='维护策略已保存',errors)
+            policy=runtime_policy.read(store)
+            if policy['mode']!='offline' or policy['interval']!=3600:
+                raise RuntimeError('policy not persisted')
+            # Advance the clock rather than wait an hour. Actual offline backend
+            # and durable claims run; no confirmation is allowed on session ticks.
+            with patch('runtime_dialog.time.time',return_value=policy['last_attempt']+3600),patch('runtime_cache.obtain',side_effect=RuntimeError('unexpected download')),patch('tkinter.messagebox.askyesno',side_effect=RuntimeError('unexpected repeated consent')):
+                run.invoke()
+                wait(root,lambda:message.get()=='离线缓存不可用',errors)
+                if not offline.instate(['disabled']) or not choose.instate(['disabled']):
+                    raise RuntimeError('manual controls active during session')
+                win._einstein_tick()
+                wait(root,lambda:message.get()=='尚未到维护时间',errors)
+                run.invoke()
+                if session_text.get()!='本窗口自动维护已停止':
+                    raise RuntimeError('session stop failed')
+                win._einstein_tick()
+                if win._einstein_busy():
+                    raise RuntimeError('stopped session scheduled a task')
             if (workspace/DB_NAME).read_bytes()!=before:
                 raise RuntimeError('workspace changed')
             win.destroy()
@@ -103,7 +132,8 @@ def smoke(confirmed=False):
     return {'status':'passed','scope':'generated-native-runtime-diagnostic-ui',
             'offline_backend':True,'cancel_preserved':True,'busy_close_protected':True,
             'navigation_during_maintenance':True,'workspace_preserved':True,
-            'network_download_tested_here':False}
+            'network_download_tested_here':False,'persistent_policy':True,
+            'session_tick':True,'manual_auto_interlock':True,'session_stop':True}
 
 
 if __name__=='__main__':
