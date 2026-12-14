@@ -182,9 +182,11 @@ def build_window(directory,registry=None,*,model_port=11434):
         if current_page=='ai':
             probe_button.pack(side='left',pady=(0,6))
             ai_button.pack(side='left',pady=(0,6))
+            conversation_button.pack(side='left',pady=(0,6))
         else:
             probe_button.pack_forget()
             ai_button.pack_forget()
+            conversation_button.pack_forget()
         if current_page=='backup':
             backup_button.pack(side='left',pady=(0,6))
         else:
@@ -290,6 +292,16 @@ def build_window(directory,registry=None,*,model_port=11434):
         ai_window,_=build_ai(root,directory,language,port=model_port)
     ai_button=ttk.Button(actions,text='本地 AI 对话诊断',command=open_ai)
     root._einstein_ai_dialog=ai_button
+    conversation_window=None
+    def open_conversation():
+        nonlocal conversation_window
+        if conversation_window is not None and conversation_window.winfo_exists():
+            conversation_window.lift()
+            return
+        from conversation_dialog import build_dialog as build_conversation
+        conversation_window,_=build_conversation(root,directory,language,port=model_port)
+    conversation_button=ttk.Button(actions,text='AI 会话与历史',command=open_conversation)
+    root._einstein_conversation=conversation_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -303,6 +315,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         startup_button.configure(text=tr('启动管理',language))
         runtime_button.configure(text=tr('运行环境诊断',language))
         ai_button.configure(text='Local AI diagnostic' if language=='en' else '本地 AI 对话诊断')
+        conversation_button.configure(text='AI conversations' if language=='en' else 'AI 会话与历史')
         personal_button.configure(text='Tasks and calendar' if language=='en' else '个人待办与日历')
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
