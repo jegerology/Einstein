@@ -26,3 +26,10 @@ class UvAdapterTests(unittest.TestCase):
                 args=run.call_args.args[0]
                 self.assertEqual(args[1:4],['--no-config','--offline','--no-cache'])
                 self.assertEqual(run.call_args.kwargs['env']['UV_PYTHON_DOWNLOADS'],'never')
+
+    def test_tampered_fixture_never_invokes_uv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            with patch('uv_adapter._run') as run:
+                self.assertIsNone(uv_adapter._install(root/'uv',root/'python',root/'bad','2.0.0',tamper=True))
+                run.assert_not_called()
