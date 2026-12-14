@@ -160,6 +160,9 @@ def build(source,output):
             raise RuntimeError('frozen initialization failed')
         if command(args+['status'],root,env,parse=True)['workspace']['settings']['status']!='available':
             raise RuntimeError('frozen status failed')
+        login=command(args+['login','--confirm-manual-entry','--safe-mode'],root,env,parse=True)
+        if login.get('status')!='skipped' or login.get('os_registration') is not False:
+            raise RuntimeError('frozen guarded login route failed')
         smoke={k:command([exe,'--confirm-generated-native-smoke',k],root,env,timeout=90,parse=True)
                for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker')}
         if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker')):
@@ -178,7 +181,7 @@ def build(source,output):
                                   'sha256':hashlib.sha256(data).hexdigest()})
         return {'status':'diagnostic-passed','audited_versions':audited,'python':sys.version.split()[0],
                 'binary_built':True,'file_count':len(inventory),'total_bytes':total,
-                'native_gui':smoke,'files':inventory,'archive_sha256':archive_sha256,
+                'native_gui':smoke,'guarded_login':True,'files':inventory,'archive_sha256':archive_sha256,
                 'archive_bytes':archive_size,'archive_members_verified':len(member_hashes),
                 'release_allowed':False}
 
