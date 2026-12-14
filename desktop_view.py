@@ -264,6 +264,17 @@ def build_window(directory,registry=None,*,model_port=11434):
         runtime_dialog,*_=build_runtime(root,directory,language)
     runtime_button=ttk.Button(actions,text='运行环境诊断',command=open_runtime)
     root._einstein_runtime=runtime_button
+    search_window=None
+    def open_search():
+        nonlocal search_window
+        if search_window is not None and search_window.winfo_exists():
+            search_window.lift()
+            return
+        from local_search_dialog import build_dialog as build_search
+        search_window,_=build_search(root,language)
+    search_button=ttk.Button(bar,text='本地文件搜索',command=open_search)
+    search_button.pack(side='right',padx=6)
+    root._einstein_search=search_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -276,6 +287,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         backup_button.configure(text=tr('导出本地快照',language))
         startup_button.configure(text=tr('启动管理',language))
         runtime_button.configure(text=tr('运行环境诊断',language))
+        search_button.configure(text='Local file search' if language=='en' else '本地文件搜索')
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
     def poll():
