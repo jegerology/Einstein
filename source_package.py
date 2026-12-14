@@ -29,6 +29,7 @@ task_ledger.py workbench_status.py workspace_admin.py workspace_migration.py
 docs/ARCHITECTURE-V1.md docs/ECOSYSTEM-CONTRACT-V0.1.md
 docs/RESTIC-LOCAL-ADAPTER.md docs/MIGRATION-ENVIRONMENT.md
 TRIAL-WINDOWS.txt trial.cmd
+docx_text.py docs/DOCX-TEXT.md docs/DOCX-INDEX.md
 text_index.py text_index_dialog.py text_index_ui_smoke.py docs/TEXT-INDEX.md docs/TEXT-INDEX-UI.md
 personal_tasks.py personal_task_dialog.py personal_task_ui_smoke.py docs/PERSONAL-TASKS.md docs/PERSONAL-TASK-UI.md
 maintenance_schedule.py docs/V5-INTEGRATED.md
