@@ -64,6 +64,7 @@ jobs:
           python startup_ui_smoke.py --confirm-synthetic-smoke
           python workspace_launcher_smoke.py --confirm-synthetic-smoke
           python runtime_ui_smoke.py --confirm-synthetic-smoke
+          python local_search_ui_smoke.py --confirm-synthetic-smoke
           python windows_login_drill.py --confirm-synthetic-drill
       - name: Linux virtual display Tk window smoke
         if: matrix.os == 'ubuntu-24.04'
@@ -77,6 +78,7 @@ jobs:
             xvfb-run -a python startup_ui_smoke.py --confirm-synthetic-smoke
             xvfb-run -a python workspace_launcher_smoke.py --confirm-synthetic-smoke
             xvfb-run -a python runtime_ui_smoke.py --confirm-synthetic-smoke
+            xvfb-run -a python local_search_ui_smoke.py --confirm-synthetic-smoke
           else
             echo 'GUI-SMOKE-SKIPPED: Tk or xvfb unavailable; not native GUI acceptance'
           fi
