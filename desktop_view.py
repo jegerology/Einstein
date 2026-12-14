@@ -195,6 +195,10 @@ def build_window(directory,registry=None,*,model_port=11434):
             runtime_button.pack(side='left',pady=(0,6))
         else:
             runtime_button.pack_forget()
+        if current_page in ('overview','tasks'):
+            personal_button.pack(side='left',pady=(0,6))
+        else:
+            personal_button.pack_forget()
         probe_button.configure(state='disabled' if model_busy else 'normal')
         for key,button in nav_buttons.items():
             button.configure(state='disabled' if key==current_page else 'normal')
@@ -264,6 +268,16 @@ def build_window(directory,registry=None,*,model_port=11434):
         runtime_dialog,*_=build_runtime(root,directory,language)
     runtime_button=ttk.Button(actions,text='运行环境诊断',command=open_runtime)
     root._einstein_runtime=runtime_button
+    personal_window=None
+    def open_personal():
+        nonlocal personal_window
+        if personal_window is not None and personal_window.winfo_exists():
+            personal_window.lift()
+            return
+        from personal_task_dialog import build_dialog as build_personal
+        personal_window,_=build_personal(root,directory,language)
+    personal_button=ttk.Button(actions,text='个人待办与日历',command=open_personal)
+    root._einstein_personal_tasks=personal_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -276,6 +290,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         backup_button.configure(text=tr('导出本地快照',language))
         startup_button.configure(text=tr('启动管理',language))
         runtime_button.configure(text=tr('运行环境诊断',language))
+        personal_button.configure(text='Tasks and calendar' if language=='en' else '个人待办与日历')
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
     def poll():
