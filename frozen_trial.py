@@ -12,8 +12,12 @@ def main():
         from model_inventory import _probe
         print(json.dumps(_probe(int(args[1])),sort_keys=True))
         return 0
+    if args and args[0]=='--internal-local-inference':
+        from local_ai import worker_main
+        return worker_main(args[1:])
     if getattr(sys,'frozen',False):
         sys._einstein_inventory_worker=True
+        sys._einstein_inference_worker=True
     if args and args[0]=='--internal-maintenance-worker':
         from maintenance_worker import main as worker
         return worker(args[1:])
