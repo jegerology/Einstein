@@ -278,6 +278,17 @@ def build_window(directory,registry=None,*,model_port=11434):
         personal_window,_=build_personal(root,directory,language)
     personal_button=ttk.Button(actions,text='个人待办与日历',command=open_personal)
     root._einstein_personal_tasks=personal_button
+    text_window=None
+    def open_text_index():
+        nonlocal text_window
+        if text_window is not None and text_window.winfo_exists():
+            text_window.lift()
+            return
+        from text_index_dialog import build_dialog as build_text_index
+        text_window,_=build_text_index(root,directory,language)
+    text_button=ttk.Button(bar,text='文本知识库',command=open_text_index)
+    text_button.pack(side='right',padx=6)
+    root._einstein_text_index=text_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -290,6 +301,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         backup_button.configure(text=tr('导出本地快照',language))
         startup_button.configure(text=tr('启动管理',language))
         runtime_button.configure(text=tr('运行环境诊断',language))
+        text_button.configure(text='Text knowledge base' if language=='en' else '文本知识库')
         personal_button.configure(text='Tasks and calendar' if language=='en' else '个人待办与日历')
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
