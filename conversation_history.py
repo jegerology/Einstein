@@ -9,6 +9,7 @@ import json
 import re
 import uuid
 import workspace_admin
+import history_budget
 import local_ai
 
 ID=re.compile(r'[a-f0-9]{32}')
@@ -36,6 +37,8 @@ def initialize(directory,*,confirmed=False):
         db.execute('BEGIN IMMEDIATE')
         db.execute('CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY,title TEXT NOT NULL, revision INTEGER NOT NULL,archived INTEGER NOT NULL)')
         db.execute('CREATE TABLE IF NOT EXISTS conversation_turns (conversation TEXT NOT NULL,revision INTEGER NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL,model TEXT NOT NULL,digest TEXT NOT NULL,utc TEXT NOT NULL, PRIMARY KEY(conversation,revision)) WITHOUT ROWID')
+        if not history_budget.permit_or_rollback(db):
+            return {'status':'backup-capacity-hold'}
     return {'status':'available'}
 
 
@@ -49,6 +52,8 @@ def create(directory,title,*,confirmed=False):
             return {'status':'capacity-hold'}
         key=uuid.uuid4().hex
         db.execute('INSERT INTO conversations VALUES (?,?,0,0)',(key,title))
+        if not history_budget.permit_or_rollback(db):
+            return {'status':'backup-capacity-hold'}
     return {'status':'created','id':key,'revision':0}
 
 
@@ -82,6 +87,8 @@ def append(directory,key,revision,*,question,answer,model,digest,confirmed=False
         db.execute('INSERT INTO conversation_turns VALUES (?,?,?,?,?,?,?)',
             (key,rev,question,answer,model,digest,datetime.now(timezone.utc).isoformat(timespec='seconds')))
         db.execute('UPDATE conversations SET revision=? WHERE id=?',(rev,key))
+        if not history_budget.permit_or_rollback(db):
+            return {'status':'backup-capacity-hold'}
     return {'status':'recorded','revision':rev}
 
 
