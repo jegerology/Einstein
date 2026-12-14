@@ -1,0 +1,40 @@
+# Foundation integration candidate
+This is a content-preserving review snapshot of independent draft PRs #1, #3, #6–#11, #14–#18 (13 drafts), plus cross-module tests. No original branch is modified or merged. The original STATUS.md and README refer to earlier slices, not an installable release. Linux Python 3.13.5: combined unittest discovery 75/75 passed (72 existing, 3 new). All 23 original source/test/contract blobs checked against the fixed drafts; integration test blob 175ddbac2e65698088ff8b870cb1b00a447ca762. The three tests exercise SQLite snapshot -> manifest -> supplied-byte verification -> restore plus a separate migration plan, untrusted catalog/evidence -> held activation, and NAS offline + synthetic worker failure -> available startup plan. These are manual compositions of reference helpers, not an authenticated service or production app. Linux only; restic absent and direct network unavailable; no real NAS, SSH, AI, installation, Windows, OS scheduler or production sandbox. Test connections explicitly closed before directory cleanup; combined Linux rerun 75/75 passed. Native Windows not accepted yet. Do not merge individual drafts blindly alongside this candidate; review and reconcile their history before main.
+
+## Preserved blobs
+- `README.md` `7eb137cd399597bc249c14c9e5cf691c8af4aa35`
+- `contracts/capabilities-v1.json` `18dd3501f31fddcdf864c9b83fb8fca6362f2fc3`
+- `docs/ecosystem.md` `7d1f92e5834bb6ec04cd1fe9b8a57c4ee78bf12a`
+- `einstein.py` `a3e27e76e76ccbac4e39ca88a3297a83b26b3ea8`
+- `tests/test_e0.py` `25f8855b4f39f52289ac99a8d42b6b9247639c63`
+- `STATUS.md` `c32e010eb3170252e3331a1d93ee128de58e2c88`
+- `docs/ARCHITECTURE-V1.md` `ea0b9acaa4d106687eeff993c805ee71e6db5be0`
+- `component_preflight.py` `847ca4cfdb85ddb6b436bb44ca5205daa7eb5b3f`
+- `tests/test_component_preflight.py` `df860db67f34a0c1ad718f008c9a4ee6d0a1a038`
+- `docs/E1-SNAPSHOT-CONTRACT.md` `8ba9eae13c8a064467faf496a9c3b2f979303049`
+- `snapshot_manifest.py` `5ed4981f1fa3095e7f96febbc3d841c23f0b0288`
+- `tests/test_snapshot_manifest.py` `5c15766e14d628c2cfd079e361502eef21e301b3`
+- `bounded_json.py` `0820eb01a43958863df6ea6d458ebb621b0b9be0`
+- `docs/E0-INPUT-BOUNDARY.md` `9870b264c3cb75a660fa647e5088e26893316bf7`
+- `tests/test_bounded_json.py` `981f0424db605050b5b8b31ef3c3c7f629393f0c`
+- `docs/E2-COMPONENT-ADMISSION.md` `6046a8a5186b4523cbb265ae1e957243ca31ba24`
+- `docs/E0C-FAULT-PROBE.md` `82404aaec74cb4ec8b9a83da7a5629f6d032151a`
+- `fault_probe.py` `a5d823b8c8cfadc4b4455cae4007c19689bc5591`
+- `tests/test_fault_probe.py` `8bd1c84fc80635a2d388f2d1ecd05a21dac025f4`
+- `docs/E1B-SQLITE-RECOVERY.md` `2506c074fe683349a2d1dad71be3d66ea0aa5b40`
+- `sqlite_recovery.py` `e4ceb8430b678ee2e973678a87ddb1cac4815e6a`
+- `tests/test_sqlite_recovery.py` `5b1626ec3910ae8e5556920c42c4e94fcfa9b532`
+- `component_evidence.py` `27e87570996bfd68d044dec0c83941d50ea1ff2a`
+- `docs/E2B-EVIDENCE-PREFLIGHT.md` `1aadc2e52f8e8f9e2aee663033c58015f1df9b6a`
+- `tests/test_component_evidence.py` `f31eea44d260f628cca6cf75003ebe6d9e8b9d78`
+- `nas_preflight.py` `8aa6d7decdbf45368fd318b4dd223651030de8ac`
+- `tests/test_nas_preflight.py` `cfaa4075288591b57ba51c93fc8452f0c3ba965f`
+- `startup_policy.py` `8161f2df3f5bb88e865878e6260ac80178492170`
+- `tests/test_startup_policy.py` `c47021f73a52239adebe77c4d42c9abb33b18cd4`
+- `docs/E1D-MIGRATION-PLAN.md` `106625d40197ca354bc518d1809581e1ac8ee363`
+- `migration_plan.py` `f808f316e30239a9c1ead96e5eddaf84f5b816a6`
+- `tests/test_migration_plan.py` `9949316c4af485645bd30d84a8a70e07e3f4783a`
+- `activation_state.py` `861fad42d873ac032af704d8ac262efc4643ac17`
+- `docs/E2C-ACTIVATION-STATE.md` `0203a167448791948b81857944d9736b687dc175`
+- `tests/test_activation_state.py` `6cc1b381da25f18e7d473b5f996afebe8489f416`
+- `docs/E1E-RESTIC-ADMISSION.md` `13cf3ba4a624444c4799ed86e7a7564506354dd5`

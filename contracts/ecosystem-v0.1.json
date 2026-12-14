@@ -1,0 +1,552 @@
+{
+  "contract_version": "0.1.0-draft",
+  "offer_protocols": [
+    1
+  ],
+  "legacy_fixture": "contracts/capabilities-v1.json",
+  "offer_fields": [
+    "app_id",
+    "protocols",
+    "capabilities"
+  ],
+  "app_ids": [
+    "einstein",
+    "wj",
+    "einstein-for-zotero",
+    "enzymech",
+    "local-model",
+    "local-mt"
+  ],
+  "capabilities": {
+    "exchange.preview": {
+      "providers": [
+        "einstein",
+        "wj",
+        "einstein-for-zotero",
+        "enzymech"
+      ],
+      "effect": "explicit-preview"
+    },
+    "exchange.submit": {
+      "providers": [],
+      "effect": "reserved-disabled"
+    },
+    "models.infer": {
+      "providers": [
+        "einstein",
+        "local-model"
+      ],
+      "effect": "scoped-text-inference"
+    },
+    "models.vision": {
+      "providers": [
+        "einstein",
+        "local-model"
+      ],
+      "effect": "scoped-image-inference"
+    },
+    "translation.text": {
+      "providers": [
+        "einstein",
+        "local-mt"
+      ],
+      "effect": "scoped-text-translation"
+    },
+    "translation.languages": {
+      "providers": [
+        "local-mt"
+      ],
+      "effect": "read-only-metadata"
+    },
+    "workspace.associate": {
+      "providers": [
+        "wj"
+      ],
+      "effect": "confirmed-owner-write"
+    },
+    "workspace.report": {
+      "providers": [
+        "wj"
+      ],
+      "effect": "confirmed-owner-write"
+    },
+    "workspace.navigate": {
+      "providers": [
+        "wj"
+      ],
+      "effect": "explicit-navigation"
+    },
+    "analysis.status": {
+      "providers": [
+        "enzymech"
+      ],
+      "effect": "read-only-metadata"
+    },
+    "analysis.result": {
+      "providers": [
+        "enzymech"
+      ],
+      "effect": "scoped-result-reference"
+    },
+    "tasks.status": {
+      "providers": [
+        "einstein"
+      ],
+      "effect": "read-only-metadata"
+    },
+    "backup.plan": {
+      "providers": [
+        "einstein"
+      ],
+      "effect": "review-only-plan"
+    },
+    "theme.read": {
+      "providers": [
+        "einstein"
+      ],
+      "effect": "read-only-theme-pack"
+    },
+    "updates.apply": {
+      "providers": [],
+      "effect": "reserved-disabled"
+    },
+    "github.write": {
+      "providers": [],
+      "effect": "reserved-disabled"
+    }
+  },
+  "advertisement_candidate": {
+    "schema": 1,
+    "fields": [
+      "schema",
+      "offer",
+      "service_id",
+      "instance_id",
+      "identity_fingerprint",
+      "port"
+    ],
+    "endpoint_host": "127.0.0.1",
+    "port_min": 1024,
+    "port_max": 65535,
+    "identity_fingerprint": "claimed-sha256-hex-not-proof"
+  },
+  "safety": {
+    "metadata_is_authority": false,
+    "auto_connect_requires_verified_grant": true,
+    "transfer_requires_operation_grant": true,
+    "remote_fallback_default": false,
+    "shared_database": false,
+    "unknown_outcome_retry": false,
+    "automatic_history_deletion": false
+  },
+  "golden_vectors": [
+    {
+      "name": "einstein-known",
+      "offer": {
+        "app_id": "einstein",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "models.infer",
+          "tasks.status",
+          "github.write",
+          "theme.read"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "github.write",
+          "models.infer",
+          "tasks.status",
+          "theme.read"
+        ],
+        "candidate_capabilities": [
+          "models.infer",
+          "tasks.status",
+          "theme.read"
+        ],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "wj-data-owner",
+      "offer": {
+        "app_id": "wj",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "workspace.associate",
+          "workspace.report",
+          "models.infer"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "models.infer",
+          "workspace.associate",
+          "workspace.report"
+        ],
+        "candidate_capabilities": [
+          "workspace.associate",
+          "workspace.report"
+        ],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "zotero-standalone",
+      "offer": {
+        "app_id": "einstein-for-zotero",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "exchange.preview",
+          "workspace.report"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "exchange.preview",
+          "workspace.report"
+        ],
+        "candidate_capabilities": [
+          "exchange.preview"
+        ],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "analysis-owner",
+      "offer": {
+        "app_id": "enzymech",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "analysis.result",
+          "analysis.status",
+          "updates.apply"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "analysis.result",
+          "analysis.status",
+          "updates.apply"
+        ],
+        "candidate_capabilities": [
+          "analysis.result",
+          "analysis.status"
+        ],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "independent-local-mt",
+      "offer": {
+        "app_id": "local-mt",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "translation.text",
+          "translation.languages"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "translation.languages",
+          "translation.text"
+        ],
+        "candidate_capabilities": [
+          "translation.languages",
+          "translation.text"
+        ],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "independent-local-llm",
+      "offer": {
+        "app_id": "local-model",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "models.infer",
+          "models.vision"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "models.infer",
+          "models.vision"
+        ],
+        "candidate_capabilities": [
+          "models.infer",
+          "models.vision"
+        ],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "future-capability",
+      "offer": {
+        "app_id": "einstein",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "future.capability",
+          "exchange.preview"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "exchange.preview",
+          "future.capability"
+        ],
+        "candidate_capabilities": [
+          "exchange.preview"
+        ],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "unknown-app",
+      "offer": {
+        "app_id": "unknown",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "models.infer"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 1,
+        "declared_capabilities": [
+          "models.infer"
+        ],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "incompatible",
+      "offer": {
+        "app_id": "wj",
+        "protocols": [
+          2
+        ],
+        "capabilities": [
+          "workspace.report"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "incompatible",
+        "protocol": null,
+        "declared_capabilities": [],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "duplicate",
+      "offer": {
+        "app_id": "wj",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "workspace.report",
+          "workspace.report"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "invalid",
+        "protocol": null,
+        "declared_capabilities": [],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "duplicate-version",
+      "offer": {
+        "app_id": "wj",
+        "protocols": [
+          1,
+          1
+        ],
+        "capabilities": []
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "invalid",
+        "protocol": null,
+        "declared_capabilities": [],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "extra-field",
+      "offer": {
+        "app_id": "wj",
+        "protocols": [
+          1
+        ],
+        "capabilities": [],
+        "token": "synthetic"
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "invalid",
+        "protocol": null,
+        "declared_capabilities": [],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "invalid-id",
+      "offer": {
+        "app_id": "WJ",
+        "protocols": [
+          1
+        ],
+        "capabilities": []
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "invalid",
+        "protocol": null,
+        "declared_capabilities": [],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "highest-common",
+      "offer": {
+        "app_id": "einstein",
+        "protocols": [
+          1,
+          2,
+          3
+        ],
+        "capabilities": [
+          "theme.read"
+        ]
+      },
+      "supported": [
+        1,
+        2
+      ],
+      "expected": {
+        "status": "review-required",
+        "protocol": 2,
+        "declared_capabilities": [
+          "theme.read"
+        ],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "empty-protocol",
+      "offer": {
+        "app_id": "wj",
+        "protocols": [],
+        "capabilities": []
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "invalid",
+        "protocol": null,
+        "declared_capabilities": [],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    },
+    {
+      "name": "invalid-capability",
+      "offer": {
+        "app_id": "wj",
+        "protocols": [
+          1
+        ],
+        "capabilities": [
+          "workspace.report\n"
+        ]
+      },
+      "supported": [
+        1
+      ],
+      "expected": {
+        "status": "invalid",
+        "protocol": null,
+        "declared_capabilities": [],
+        "candidate_capabilities": [],
+        "execute_allowed": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+"""Restricted frozen diagnostic entry; no arbitrary worker execution."""
+import json
+import re
+import sys
+
+
+def main():
+    args=sys.argv[1:]
+    if args and args[0]=='--internal-model-inventory':
+        if len(args)!=2 or not re.fullmatch(r'[0-9]{1,5}',args[1]) or not 1<=int(args[1])<=65535:
+            return 2
+        from model_inventory import _probe
+        print(json.dumps(_probe(int(args[1])),sort_keys=True))
+        return 0
+    if getattr(sys,'frozen',False):
+        sys._einstein_inventory_worker=True
+    if args and args[0]=='--internal-maintenance-worker':
+        from maintenance_worker import main as worker
+        return worker(args[1:])
+    if not args:
+        from workspace_launcher import choose_workspace
+        return choose_workspace()
+    if len(args)==2 and args[0]=='--confirm-generated-native-smoke':
+        from desktop_smoke import smoke
+        from preferences_smoke import smoke as preferences
+        from model_inventory_smoke import smoke as models
+        from backup_smoke import smoke as backup
+        from startup_ui_smoke import smoke as startup
+        from workspace_launcher_smoke import smoke as picker
+        from runtime_ui_smoke import smoke as runtime
+        from maintenance_worker_drill import drill as worker_drill
+        checks={'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+                'models':models,'backup':backup,'startup':startup}
+        if args[1] not in checks:
+            return 2
+        print(json.dumps(checks[args[1]](confirmed=True),sort_keys=True))
+        return 0
+    from einstein_trial import main as trial
+    return trial(args)
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
