@@ -189,8 +189,10 @@ def build_window(directory,registry=None,*,model_port=11434):
             conversation_button.pack_forget()
         if current_page=='backup':
             backup_button.pack(side='left',pady=(0,6))
+            copy_button.pack(side='left',pady=(0,6))
         else:
             backup_button.pack_forget()
+            copy_button.pack_forget()
         if current_page=='settings':
             startup_button.pack(side='left',pady=(0,6))
         else:
@@ -324,6 +326,16 @@ def build_window(directory,registry=None,*,model_port=11434):
     text_button=ttk.Button(bar,text='文本知识库',command=open_text_index)
     text_button.pack(side='right',padx=6)
     root._einstein_text_index=text_button
+    copy_window=None
+    def open_copy():
+        nonlocal copy_window
+        if copy_window is not None and copy_window.winfo_exists():
+            copy_window.lift()
+            return
+        from workspace_copy_dialog import build_dialog as build_copy
+        copy_window,_=build_copy(root,directory,language)
+    copy_button=ttk.Button(actions,text='复制已关闭工作区',command=open_copy)
+    root._einstein_workspace_copy=copy_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -334,6 +346,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         edit_button.configure(text=tr('界面偏好',language))
         probe_button.configure(text=tr('检测本地模型',language))
         backup_button.configure(text=tr('导出本地快照',language))
+        copy_button.configure(text='Copy closed workspace' if language=='en' else '复制已关闭工作区')
         startup_button.configure(text=tr('启动管理',language))
         runtime_button.configure(text=tr('运行环境诊断',language))
         ai_button.configure(text='Local AI diagnostic' if language=='en' else '本地 AI 对话诊断')
