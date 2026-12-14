@@ -90,8 +90,8 @@ def configure(directory,revision,*,mode,interval,confirmed=False):
         return {'status':'recorded','policy':_report(_row(db))}
 
 
-def claim(directory,*,now,safe_mode=False):
-    if not _int(now) or type(safe_mode) is not bool:
+def _claim(directory,*,now,safe_mode=False,manual_online=None):
+    if not _int(now) or type(safe_mode) is not bool or (manual_online is not None and type(manual_online) is not bool):
         raise ValueError('invalid clock or safe mode')
     root=runtime._root(directory)
     with workspace_instance(root),closing(_connect(root)) as db,db:
@@ -102,18 +102,22 @@ def claim(directory,*,now,safe_mode=False):
             return {'status':'reconcile-required'}
         if rev>=_MAX-2:
             return {'status':'revision-budget-hold'}
-        if safe_mode or mode=='manual':
+        if safe_mode or (mode=='manual' and manual_online is None):
             return {'status':'disabled'}
         if sha!=candidate()['sha256']:
             return {'status':'consent-required'}
         if last is not None and now<last:
             return {'status':'clock-regressed'}
-        if last is not None and now-last<interval:
+        if manual_online is None and last is not None and now-last<interval:
             return {'status':'not-due'}
         token='g-'+uuid.uuid4().hex
         db.execute("UPDATE maintenance_policy SET revision=revision+1,last_slot=?,attempt=?,state='claimed' WHERE id=1",
                    (now,token))
-        return {'status':'claimed','attempt':token,'online':mode=='online','archive_sha256':sha}
+        return {'status':'claimed','attempt':token,'online':mode=='online' if manual_online is None else manual_online,'archive_sha256':sha}
+
+
+def claim(directory,*,now,safe_mode=False):
+    return _claim(directory,now=now,safe_mode=safe_mode)
 
 
 def finish(directory,attempt,*,known):
@@ -133,7 +137,18 @@ def finish(directory,attempt,*,known):
 def tick(directory,*,now,safe_mode=False,revoked=frozenset()):
     """One explicitly invoked foreground diagnostic cycle. No timer is installed."""
     runtime._check_revoked(revoked)
-    reservation=claim(directory,now=now,safe_mode=safe_mode)
+    return _execute(directory,claim(directory,now=now,safe_mode=safe_mode),revoked)
+
+
+def manual_tick(directory,*,now,online=False,confirmed=False,revoked=frozenset()):
+    """Explicit manual action uses the same durable claim as periodic work."""
+    if confirmed is not True or type(online) is not bool:
+        raise ValueError('explicit manual confirmation required')
+    runtime._check_revoked(revoked)
+    return _execute(directory,_claim(directory,now=now,manual_online=online),revoked)
+
+
+def _execute(directory,reservation,revoked):
     if reservation['status']!='claimed':
         return reservation
     token=reservation['attempt']
