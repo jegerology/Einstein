@@ -164,8 +164,8 @@ def build(source,output):
         if login.get('status')!='skipped' or login.get('os_registration') is not False:
             raise RuntimeError('frozen guarded login route failed')
         smoke={k:command([exe,'--confirm-generated-native-smoke',k],root,env,timeout=90,parse=True)
-               for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal')}
-        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal')):
+               for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai')}
+        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai')):
             raise RuntimeError('frozen GUI failed')
         inventory=[]
         total=0
