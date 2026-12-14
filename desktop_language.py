@@ -57,6 +57,29 @@ _EN.update({
  "状态已变化，请重新检测": "State changed; inspect again",
  "结果未确认，请重新检测；不会自动重试。": "Outcome unconfirmed; inspect again. No automatic retry."
 })
+_EN.update({
+ "存在未确认任务，暂停维护": "Unresolved maintenance; paused",
+ "运行时版本已变化，请重新授权": "Runtime pin changed; renew authorization",
+ "系统时间异常，暂停维护": "Clock regression; paused",
+ "维护策略已读取": "Maintenance policy loaded",
+ "维护策略已保存": "Maintenance policy saved",
+ "维护策略未变化": "Policy unchanged",
+ "自动维护已关闭": "Automatic maintenance disabled",
+ "尚未到维护时间": "Not due yet",
+ "策略版本达到上限": "Policy revision limit reached",
+ "本窗口自动维护已开启": "Automatic maintenance active in this window",
+ "本窗口自动维护已停止": "Automatic maintenance stopped",
+ "停止本窗口自动维护": "Stop session maintenance",
+ "开始本窗口自动维护": "Start session maintenance",
+ "确认初始化或读取测试目录的维护策略？": "Initialize or load the maintenance policy for this test store?",
+ "请输入 1–720 的整数小时。": "Enter 1–720 whole hours.",
+ "保存固定版本的自动维护授权？联网模式允许下载；关闭窗口即停止本次会话调度。": "Save authorization for the pinned version? Online mode permits downloads. Closing the window stops session scheduling.",
+ "自动维护策略": "Automatic maintenance policy",
+ "维护模式（manual/offline/online）": "Maintenance mode (manual/offline/online)",
+ "维护周期（小时）": "Interval (hours)",
+ "读取或初始化策略": "Load or initialize policy",
+ "保存策略": "Save policy"
+})
 
 
 def effective_language(value):
