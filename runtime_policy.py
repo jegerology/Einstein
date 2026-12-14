@@ -70,7 +70,7 @@ def read(directory):
 
 
 def configure(directory,revision,*,mode,interval,confirmed=False):
-    if (confirmed is not True or not _int(revision) or mode not in MODES
+    if (confirmed is not True or not _int(revision) or revision>=_MAX-2 or mode not in MODES
             or type(interval) is not int or not _MIN_INTERVAL<=interval<=_MAX_INTERVAL):
         raise ValueError('invalid explicit policy change')
     root=runtime._root(directory)
@@ -100,6 +100,8 @@ def claim(directory,*,now,safe_mode=False):
         rev,mode,interval,sha,last,attempt,state=row
         if state!='idle':
             return {'status':'reconcile-required'}
+        if rev>=_MAX-2:
+            return {'status':'revision-budget-hold'}
         if safe_mode or mode=='manual':
             return {'status':'disabled'}
         if sha!=candidate()['sha256']:
