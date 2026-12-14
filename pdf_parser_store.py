@@ -131,8 +131,13 @@ def extract_generated(directory,source,*,confirmed=False):
         return {'status':'confirmation-required'}
     root=_root(directory)
     p=Path(source)
-    if p.resolve()!=p or p.is_relative_to(root) or p.read_bytes()!=package.fixture():
+    expected=package.fixture()
+    if (not p.is_absolute() or p.resolve()!=p or p.is_relative_to(root) or not p.is_file()
+            or p.is_symlink() or p.stat().st_nlink!=1 or p.stat().st_size!=len(expected)):
         raise ValueError('only exact generated diagnostic PDF allowed')
+    with p.open('rb') as stream:
+        if stream.read(len(expected)+1)!=expected:
+            raise ValueError('only exact generated diagnostic PDF allowed')
     with workspace_instance(root):
         row=_active(root)
         path=_verified(root,row) if row else None
