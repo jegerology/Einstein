@@ -302,6 +302,28 @@ def build_window(directory,registry=None,*,model_port=11434):
         conversation_window,_=build_conversation(root,directory,language,port=model_port)
     conversation_button=ttk.Button(actions,text='AI 会话与历史',command=open_conversation)
     root._einstein_conversation=conversation_button
+    search_window=None
+    def open_search():
+        nonlocal search_window
+        if search_window is not None and search_window.winfo_exists():
+            search_window.lift()
+            return
+        from local_search_dialog import build_dialog as build_search
+        search_window,_=build_search(root,language)
+    text_window=None
+    def open_text_index():
+        nonlocal text_window
+        if text_window is not None and text_window.winfo_exists():
+            text_window.lift()
+            return
+        from text_index_dialog import build_dialog as build_text_index
+        text_window,_=build_text_index(root,directory,language)
+    search_button=ttk.Button(bar,text='本地文件搜索',command=open_search)
+    search_button.pack(side='right',padx=6)
+    root._einstein_search=search_button
+    text_button=ttk.Button(bar,text='文本知识库',command=open_text_index)
+    text_button.pack(side='right',padx=6)
+    root._einstein_text_index=text_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -316,6 +338,8 @@ def build_window(directory,registry=None,*,model_port=11434):
         runtime_button.configure(text=tr('运行环境诊断',language))
         ai_button.configure(text='Local AI diagnostic' if language=='en' else '本地 AI 对话诊断')
         conversation_button.configure(text='AI conversations' if language=='en' else 'AI 会话与历史')
+        search_button.configure(text='Local file search' if language=='en' else '本地文件搜索')
+        text_button.configure(text='Text knowledge base' if language=='en' else '文本知识库')
         personal_button.configure(text='Tasks and calendar' if language=='en' else '个人待办与日历')
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))
