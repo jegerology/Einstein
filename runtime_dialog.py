@@ -124,7 +124,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
             'not-due':'尚未到维护时间','revision-budget-hold':'策略版本达到上限'}
     def controls():
         choose.configure(state='disabled' if busy else 'normal')
-        state='normal' if selected is not None and not busy else 'disabled'
+        state='normal' if selected is not None and not busy and not session else 'disabled'
         for b in (check,offline,online,setup):
             b.configure(state=state)
         ready=revision is not None and not busy and not session
@@ -151,7 +151,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
             revision=None
         if result.get('status')=='completed':
             result=result['maintenance']
-        if result.get('status') in ('unconfirmed','reconcile-required','consent-required','clock-regressed','revision-budget-hold'):
+        if result.get('status') in ('unconfirmed','reconcile-required','consent-required','clock-regressed','revision-budget-hold','disabled'):
             session=False
             revision=None
         # Every claim changes the durable revision; refresh explicitly before editing.
@@ -177,11 +177,11 @@ def build_dialog(parent,workspace,language='zh-CN'):
             controls()
     def begin(op,network=False):
         nonlocal busy,operation
-        if busy or selected is None:
+        if busy or session or selected is None:
             return
         prompt=('允许从固定官方来源下载约 22–31 MB 的 Python 测试运行时并部署？'
                 if network else '确认在所选独立测试目录执行检测或离线维护？')
-        if not messagebox.askyesno(t('运行环境诊断'),t(prompt),parent=win):
+        if not messagebox.askyesno(t('运行环境诊断'),t(prompt),parent=win) or busy or session:
             return
         busy=True
         operation=op
@@ -223,11 +223,13 @@ def build_dialog(parent,workspace,language='zh-CN'):
             return
         if messagebox.askyesno(t('运行环境诊断'),t('保存固定版本的自动维护授权？联网模式允许下载；关闭窗口即停止本次会话调度。'),parent=win):
             start_policy('save',revision=revision,mode=mode.get(),interval=interval,confirmed=True)
+    def session_tick():
+        if session and not busy:
+            start_policy('tick')
     def on_timer():
         nonlocal timer
         timer=None
-        if session and not busy:
-            start_policy('tick')
+        session_tick()
         timer=win.after(60000,on_timer)
     def toggle():
         nonlocal session
@@ -256,7 +258,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
         b.pack(side='left',padx=3)
     ttk.Label(settings,textvariable=session_text).pack(anchor='w')
     win._einstein_policy=(setup,save,run,mode,hours,session_text)
-    win._einstein_tick=on_timer
+    win._einstein_tick=session_tick
     timer=win.after(60000,on_timer)
     def cancel_timer(event):
         if event.widget==win and timer is not None:
