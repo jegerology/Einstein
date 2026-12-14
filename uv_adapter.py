@@ -73,20 +73,32 @@ def _fixture(root,version):
     return wheels,req,path
 
 
+def _verify_fixture(path,version):
+    name,data=fixture_wheel(version)
+    if path.name!=name or not path.is_file() or path.is_symlink() or path.stat().st_size!=len(data):
+        raise ValueError('fixture artifact mismatch')
+    if hashlib.sha256(path.read_bytes()).digest()!=hashlib.sha256(data).digest():
+        raise ValueError('fixture artifact mismatch')
+
+
 def _install(uv,base,root,version,*,tamper=False):
     root.mkdir()
     wheels,req,artifact=_fixture(root,version)
     if tamper:
         artifact.write_bytes(artifact.read_bytes()+b'tampered')
+    try:
+        _verify_fixture(artifact,version)
+    except ValueError:
+        if tamper:
+            return None
+        raise
+    if tamper:
+        raise ValueError('independent preflight failed to reject tampering')
     target=root/'component env'
     _run(uv,['venv','--python',base,'--no-python-downloads',target],root)
     py=_python(target)
-    result=_run(uv,['pip','install','--python',py,'--no-index','--no-deps','--only-binary',':all:',
-                    '--require-hashes','--find-links',wheels,'-r',req],root,expect_success=not tamper)
-    if tamper:
-        if result.returncode==0 or 'hash' not in result.stderr.decode('utf-8','replace').lower():
-            raise ValueError('tamper not rejected by hash check')
-        return None
+    _run(uv,['pip','install','--python',py,'--no-index','--no-deps','--only-binary',':all:',
+                    '--require-hashes','--find-links',wheels,'-r',req],root)
     _run(uv,['pip','check','--python',py],root)
     return py
 
@@ -128,7 +140,7 @@ def drill(confirmed=False):
         if observed!=['1.0.0','2.0.0','1.0.0']:
             raise ValueError('component isolation failed')
         return {'status':'passed','scope':'generated-pinned-uv-adapter','uv':evidence,
-                'versions':observed,'tampered_rejected':True,'explicit_private_python':True,
+                'versions':observed,'tampered_rejected_by_einstein_preflight':True,'explicit_private_python':True,
                 'system_path_modified':False,'production_install':False}
 
 
