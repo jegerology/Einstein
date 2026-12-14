@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "status": "draft-review-only",
+  "applications": [
+    "einstein",
+    "wj",
+    "enzymech",
+    "einstein-for-zotero"
+  ],
+  "fields": [
+    "schema",
+    "app",
+    "instance",
+    "component",
+    "operation",
+    "request_id",
+    "expected_revision",
+    "catalog_sha256"
+  ],
+  "operations": [
+    "inspect",
+    "ensure",
+    "repair",
+    "update",
+    "rollback"
+  ],
+  "max_request_bytes": 4096,
+  "instance": "opaque-32-lowercase-hex-host-owned",
+  "request_id": "opaque-32-lowercase-hex-unique-per-owner",
+  "catalog_sha256": "sha256-of-owner-reviewed-catalog",
+  "authority": {
+    "owner_only": true,
+    "coordinator_optional": true,
+    "default_standalone": true,
+    "verified_scope_required": true,
+    "scope": [
+      "app",
+      "instance",
+      "component",
+      "operation",
+      "catalog_sha256"
+    ],
+    "transport_defined": false,
+    "execution_allowed": false,
+    "network_allowed": false,
+    "shared_database": false,
+    "retry_unknown": false,
+    "automatic_takeover": false
+  },
+  "notes": [
+    "Owner maintains local lock, durable request ledger, policy, compatibility catalog, credentials, activation and rollback.",
+    "No path, command line, URL, token or executable in request. Metadata is not authorization.",
+    "Reference review is not a production authentication or execution API."
+  ]
+}
