@@ -36,7 +36,9 @@ def main():
         from personal_task_ui_smoke import smoke as personal
         from ai_dialog_smoke import smoke as ai
         from conversation_ui_smoke import smoke as conversation
-        checks={'conversation':conversation,'ai':ai,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+        from local_search_ui_smoke import smoke as search
+        from text_index_ui_smoke import smoke as text_index
+        checks={'search':search,'text_index':text_index,'conversation':conversation,'ai':ai,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2
