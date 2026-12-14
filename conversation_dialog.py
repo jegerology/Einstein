@@ -177,6 +177,7 @@ def build_dialog(parent,directory,language='zh-CN',*,port=11434):
             history_rows.insert(0,dict(revision=r['revision'],question=review['question'],answer=r['text'],model=review['model']))
             display_history()
             clear_review()
+            question.configure(state='normal')
             question.delete('1.0','end')
             msg.set(t('回复完成，已保存本地历史','Reply completed and saved locally'))
         elif action=='send' and status=='completed-history-unconfirmed':
