@@ -17,10 +17,10 @@ from frozen_build import advisory_ids
 import runtime_bootstrap as bootstrap
 from offline_wheel_drill import fixture_wheel,NAME,MODULE
 
-VERSION='0.12.18'
+VERSION='0.13.15'
 PINS={
-    'win32':('uv-0.12.18-py3-none-win_amd64.whl','0a3c4e415515bd4c24c7516523d9042a2957ce716423e193f8b2be9fb8773340'),
-    'linux':('uv-0.12.18-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl','fbe0489871e74ebfb70379a32526c62b9fb615acf13576b9f19bc09a142f62b0'),
+    'win32':('uv-0.13.15-py3-none-win_amd64.whl','6183584b554ee33119f58fde4fb7b30bbabc31515a8b4f6bcc7933dc9810c97b'),
+    'linux':('uv-0.13.15-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl','58264a947daa2a6da71cd7d63542c0cb3369e70aec905fa13d936d7c67c93b28'),
 }
 
 
@@ -31,8 +31,9 @@ def acquire(directory):
     item=select(meta,'uv',VERSION,filename)
     if item['digests']['sha256']!=sha:
         raise ValueError('upstream pin mismatch')
-    if advisory_ids(meta):
-        raise ValueError('uv advisory hold')
+    ids=advisory_ids(meta)
+    if ids:
+        raise ValueError('uv advisory hold: '+', '.join(ids))
     data=fetch(item['url'],'files.pythonhosted.org',item['size'])
     if len(data)!=item['size'] or hashlib.sha256(data).hexdigest()!=sha:
         raise ValueError('uv archive mismatch')
