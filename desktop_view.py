@@ -183,10 +183,12 @@ def build_window(directory,registry=None,*,model_port=11434):
             probe_button.pack(side='left',pady=(0,6))
             ai_button.pack(side='left',pady=(0,6))
             conversation_button.pack(side='left',pady=(0,6))
+            knowledge_button.pack(side='left',pady=(0,6))
         else:
             probe_button.pack_forget()
             ai_button.pack_forget()
             conversation_button.pack_forget()
+            knowledge_button.pack_forget()
         if current_page=='backup':
             backup_button.pack(side='left',pady=(0,6))
         else:
@@ -324,6 +326,16 @@ def build_window(directory,registry=None,*,model_port=11434):
     text_button=ttk.Button(bar,text='文本知识库',command=open_text_index)
     text_button.pack(side='right',padx=6)
     root._einstein_text_index=text_button
+    knowledge_window=None
+    def open_knowledge():
+        nonlocal knowledge_window
+        if knowledge_window is not None and knowledge_window.winfo_exists():
+            knowledge_window.lift()
+            return
+        from knowledge_ai_dialog import build_dialog as build_knowledge
+        knowledge_window,_=build_knowledge(root,directory,language,port=model_port)
+    knowledge_button=ttk.Button(actions,text='知识库问答',command=open_knowledge)
+    root._einstein_knowledge_ai=knowledge_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -338,6 +350,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         runtime_button.configure(text=tr('运行环境诊断',language))
         ai_button.configure(text='Local AI diagnostic' if language=='en' else '本地 AI 对话诊断')
         conversation_button.configure(text='AI conversations' if language=='en' else 'AI 会话与历史')
+        knowledge_button.configure(text='Knowledge Q&A' if language=='en' else '知识库问答')
         search_button.configure(text='Local file search' if language=='en' else '本地文件搜索')
         text_button.configure(text='Text knowledge base' if language=='en' else '文本知识库')
         personal_button.configure(text='Tasks and calendar' if language=='en' else '个人待办与日历')
