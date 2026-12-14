@@ -91,5 +91,6 @@ def build_dialog(parent,directory,language='zh-CN'):
     def close():
         if not busy:
             win.destroy()
+    win._einstein_busy=lambda:busy
     win.protocol('WM_DELETE_WINDOW',close)
     return win,start,message,digest
