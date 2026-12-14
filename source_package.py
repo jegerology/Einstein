@@ -33,6 +33,7 @@ docx_text.py docs/DOCX-TEXT.md docs/DOCX-INDEX.md
 text_index.py text_index_dialog.py text_index_ui_smoke.py docs/TEXT-INDEX.md docs/TEXT-INDEX-UI.md
 local_file_search.py local_search_dialog.py local_search_ui_smoke.py docs/LOCAL-FILE-SEARCH.md
 docs/V6-INTEGRATED.md
+current_workspace_copy.py docs/CURRENT-WORKSPACE-COPY.md
 history_budget.py docs/HISTORY-BUDGET.md
 conversation_history.py conversation_send.py conversation_dialog.py conversation_ui_smoke.py docs/CONVERSATION-HISTORY.md docs/CONVERSATION-UI.md
 ai_dialog.py ai_dialog_smoke.py docs/AI-DIALOG.md

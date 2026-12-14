@@ -19,6 +19,9 @@ def main(argv=None):
     login=sub.add_parser('login')
     login.add_argument('--confirm-manual-entry',action='store_true',required=True)
     login.add_argument('--safe-mode',action='store_true')
+    copy=sub.add_parser('copy-workspace')
+    copy.add_argument('--destination',required=True)
+    copy.add_argument('--confirm-closed-private-copy',action='store_true',required=True)
     a=parser.parse_args(argv)
     try:
         if a.operation=='init':
@@ -27,6 +30,9 @@ def main(argv=None):
         elif a.operation=='status':
             from workbench_status import overview
             result=overview(a.directory)
+        elif a.operation=='copy-workspace':
+            from current_workspace_copy import copy_current
+            result=copy_current(a.directory,a.destination,confirmed=a.confirm_closed_private_copy)
         elif a.operation=='login':
             from startup_control import login_entry
             result=login_entry(a.directory,confirmed=a.confirm_manual_entry,safe_mode=a.safe_mode)
