@@ -30,7 +30,8 @@ def main():
         from runtime_ui_smoke import smoke as runtime
         from maintenance_worker_drill import drill as worker_drill
         from personal_task_ui_smoke import smoke as personal
-        checks={'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+        from text_index_ui_smoke import smoke as text_index
+        checks={'text_index':text_index,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2
