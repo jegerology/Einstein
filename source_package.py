@@ -29,6 +29,7 @@ task_ledger.py workbench_status.py workspace_admin.py workspace_migration.py
 docs/ARCHITECTURE-V1.md docs/ECOSYSTEM-CONTRACT-V0.1.md
 docs/RESTIC-LOCAL-ADAPTER.md docs/MIGRATION-ENVIRONMENT.md
 TRIAL-WINDOWS.txt trial.cmd
+runtime_policy.py docs/RUNTIME-POLICY.md docs/RUNTIME-SCHEDULING-UI.md
 runtime_dialog.py runtime_ui_smoke.py runtime_bootstrap.py runtime_cache.py installed_runtime.py
  dependency_policy.py managed_fixture_env.py maintenance_contract.py contracts/maintenance-v1-draft.json
  docs/RUNTIME-UI.md docs/RUNTIME-BOOTSTRAP.md docs/RUNTIME-CACHE.md docs/INSTALLED-RUNTIME.md
