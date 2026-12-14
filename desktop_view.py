@@ -181,8 +181,10 @@ def build_window(directory,registry=None,*,model_port=11434):
                 table.insert('','end',values=row)
         if current_page=='ai':
             probe_button.pack(side='left',pady=(0,6))
+            ai_button.pack(side='left',pady=(0,6))
         else:
             probe_button.pack_forget()
+            ai_button.pack_forget()
         if current_page=='backup':
             backup_button.pack(side='left',pady=(0,6))
         else:
@@ -278,6 +280,16 @@ def build_window(directory,registry=None,*,model_port=11434):
         personal_window,_=build_personal(root,directory,language)
     personal_button=ttk.Button(actions,text='个人待办与日历',command=open_personal)
     root._einstein_personal_tasks=personal_button
+    ai_window=None
+    def open_ai():
+        nonlocal ai_window
+        if ai_window is not None and ai_window.winfo_exists():
+            ai_window.lift()
+            return
+        from ai_dialog import build_dialog as build_ai
+        ai_window,_=build_ai(root,directory,language,port=model_port)
+    ai_button=ttk.Button(actions,text='本地 AI 对话诊断',command=open_ai)
+    root._einstein_ai_dialog=ai_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -290,6 +302,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         backup_button.configure(text=tr('导出本地快照',language))
         startup_button.configure(text=tr('启动管理',language))
         runtime_button.configure(text=tr('运行环境诊断',language))
+        ai_button.configure(text='Local AI diagnostic' if language=='en' else '本地 AI 对话诊断')
         personal_button.configure(text='Tasks and calendar' if language=='en' else '个人待办与日历')
         for key,label in PAGES:
             nav_buttons[key].configure(text=tr(label,language))

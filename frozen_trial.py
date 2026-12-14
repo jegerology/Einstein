@@ -12,8 +12,12 @@ def main():
         from model_inventory import _probe
         print(json.dumps(_probe(int(args[1])),sort_keys=True))
         return 0
+    if args and args[0]=='--internal-local-inference':
+        from local_ai import worker_main
+        return worker_main(args[1:])
     if getattr(sys,'frozen',False):
         sys._einstein_inventory_worker=True
+        sys._einstein_inference_worker=True
     if args and args[0]=='--internal-maintenance-worker':
         from maintenance_worker import main as worker
         return worker(args[1:])
@@ -30,7 +34,8 @@ def main():
         from runtime_ui_smoke import smoke as runtime
         from maintenance_worker_drill import drill as worker_drill
         from personal_task_ui_smoke import smoke as personal
-        checks={'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+        from ai_dialog_smoke import smoke as ai
+        checks={'ai':ai,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2
