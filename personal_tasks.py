@@ -10,6 +10,7 @@ import re
 import uuid
 
 import workspace_admin
+import history_budget
 
 _ID=re.compile(r'[a-f0-9]{32}')
 _STATES=('open','done','cancelled','archived')
@@ -55,6 +56,8 @@ def initialize(directory,*,confirmed=False):
                    'task_id TEXT NOT NULL, revision INTEGER NOT NULL, title TEXT NOT NULL,'
                    'notes TEXT NOT NULL, due_date TEXT, state TEXT NOT NULL, changed_utc TEXT NOT NULL,'
                    'PRIMARY KEY(task_id,revision)) WITHOUT ROWID')
+        if not history_budget.permit_or_rollback(db):
+            return {'status':'backup-capacity-hold'}
     return {'status':'available'}
 
 
@@ -102,6 +105,8 @@ def create(directory,*,title,notes='',due_date=None,confirmed=False):
             return {'status':'capacity-hold'}
         task_id=uuid.uuid4().hex
         db.execute('INSERT INTO personal_task_revisions VALUES (?,?,?,?,?,?,?)',(task_id,0,*values,_timestamp()))
+        if not history_budget.permit_or_rollback(db):
+            return {'status':'backup-capacity-hold'}
         return {'status':'created','task':_latest(db,task_id)}
 
 
@@ -127,6 +132,8 @@ def change(directory,task_id,revision,*,title,notes,due_date,state,confirmed=Fal
             return {'status':'capacity-hold'}
         db.execute('INSERT INTO personal_task_revisions VALUES (?,?,?,?,?,?,?)',
                    (task_id,revision+1,*values,_timestamp()))
+        if not history_budget.permit_or_rollback(db):
+            return {'status':'backup-capacity-hold'}
         return {'status':'recorded','task':_latest(db,task_id)}
 
 
