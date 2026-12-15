@@ -39,7 +39,9 @@ def main():
         from local_search_ui_smoke import smoke as search
         from text_index_ui_smoke import smoke as text_index
         from workspace_copy_ui_smoke import smoke as copy
-        checks={'copy':copy,'search':search,'text_index':text_index,'conversation':conversation,'ai':ai,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+        from knowledge_ai_ui_smoke import smoke as knowledge
+        from ecosystem_discovery_ui_smoke import smoke as ecosystem
+        checks={'knowledge':knowledge,'ecosystem':ecosystem,'copy':copy,'search':search,'text_index':text_index,'conversation':conversation,'ai':ai,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2
