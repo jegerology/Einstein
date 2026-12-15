@@ -68,3 +68,46 @@ class WindowsTaskTests(unittest.TestCase):
             self.assertEqual(task.trigger(self.name,raw,confirmed=True)['status'],'conflict')
             self.assertEqual(task.remove(self.name,raw,confirmed=True)['status'],'conflict')
             call.assert_not_called()
+
+
+    def test_documented_defaults_and_equivalent_duration(self):
+        self.grant()
+        expected=self.definition()
+        root=ET.fromstring(expected)
+        settings=root.find(task.N+'Settings')
+        for name in ('MultipleInstancesPolicy','StartWhenAvailable','AllowStartOnDemand','Enabled','Hidden'):
+            settings.remove(settings.find(task.N+name))
+        settings.find(task.N+'ExecutionTimeLimit').text='PT300S'
+        settings.find(task.N+'DisallowStartIfOnBatteries').text='0'
+        principal=root.find(task.N+'Principals/'+task.N+'Principal')
+        principal.set('id','NormalizedOwner')
+        root.find(task.N+'Actions').set('Context','NormalizedOwner')
+        observed=ET.tostring(root,encoding='utf-16')
+        self.assertEqual(task.export_mismatches(observed,expected),[])
+        root.find(task.N+'Actions').set('Context','unrelated')
+        self.assertIn('Actions/Context',task.export_mismatches(ET.tostring(root,encoding='utf-16'),expected))
+
+    def test_missing_nondefault_setting_and_duplicate_identity_held(self):
+        self.grant()
+        expected=self.definition()
+        root=ET.fromstring(expected)
+        settings=root.find(task.N+'Settings')
+        settings.remove(settings.find(task.N+'DisallowStartIfOnBatteries'))
+        principal=root.find(task.N+'Principals/'+task.N+'Principal')
+        ET.SubElement(principal,task.N+'UserId').text=self.sid
+        errors=task.export_mismatches(ET.tostring(root,encoding='utf-16'),expected)
+        self.assertIn('Settings/DisallowStartIfOnBatteries',errors)
+        self.assertIn('Principal/UserId',errors)
+
+    def test_query_failure_is_not_absence(self):
+        from types import SimpleNamespace
+        import base64
+        self.grant()
+        raw=self.definition()
+        for result in (SimpleNamespace(returncode=1,stdout=b''),SimpleNamespace(returncode=0,stdout=b'garbage')):
+            with patch('windows_task_diagnostic._call',return_value=result),self.assertRaises(RuntimeError):
+                task.query(self.name)
+        with patch('windows_task_diagnostic._call',return_value=SimpleNamespace(returncode=0,stdout=b'ABSENT\n')):
+            self.assertIsNone(task.query(self.name))
+        with patch('windows_task_diagnostic._call',return_value=SimpleNamespace(returncode=0,stdout=b'XML:'+base64.b64encode(raw))):
+            self.assertEqual(task.query(self.name),raw)
