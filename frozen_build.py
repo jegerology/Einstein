@@ -158,9 +158,9 @@ def build(source,output):
         login=command(args+['login','--confirm-manual-entry','--safe-mode'],root,env,parse=True)
         if login.get('status')!='skipped' or login.get('os_registration') is not False:
             raise RuntimeError('frozen guarded login route failed')
-        smoke={k:command([exe,'--confirm-generated-native-smoke',k],root,env,timeout=90,parse=True)
-               for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem')}
-        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem')):
+        smoke={k:command([exe,'--confirm-generated-native-smoke',k],root,env,timeout=540 if k=='pdf_index' else 90,parse=True)
+               for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem','pdf_index')}
+        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem','pdf_index')):
             raise RuntimeError('frozen GUI failed')
         inventory=[]
         total=0
