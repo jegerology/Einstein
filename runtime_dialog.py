@@ -59,6 +59,10 @@ def policy_action(workspace,directory,action,*,revision=None,mode=None,interval=
         if confirmed is not True:
             return {'status':'confirmation-required'}
         return policy.configure(root,revision,mode=mode,interval=interval,confirmed=True)
+    if action=='background-read':
+        return policy.background_status(root)
+    if action in ('background-enable','background-disable'):
+        return policy.configure_background(root,revision,enabled=action=='background-enable',confirmed=confirmed)
     if action=='tick':
         return policy.tick(root,now=int(time.time()))
     raise ValueError('unknown policy action')
@@ -111,6 +115,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
     mode=tk.StringVar(win,value='manual')
     hours=tk.StringVar(win,value='24')
     session_text=tk.StringVar(win,value='')
+    background_text=tk.StringVar(win,value='后台授权未读取 / Background permission not loaded')
     labels={'store-uninitialized':'测试目录尚未初始化','missing':'尚未部署',
             'healthy':'环境健康，可复用','damaged':'环境损坏','held':'策略阻止',
             'activated':'已部署或修复','offline-unavailable':'离线缓存不可用',
@@ -131,6 +136,9 @@ def build_dialog(parent,workspace,language='zh-CN'):
         mode_box.configure(state='readonly' if ready else 'disabled')
         hours_box.configure(state='normal' if ready else 'disabled')
         save.configure(state='normal' if ready else 'disabled')
+        background_read.configure(state=state)
+        background_enable.configure(state='normal' if ready else 'disabled')
+        background_disable.configure(state='normal' if ready else 'disabled')
         run.configure(state='normal' if session or (revision is not None and not busy) else 'disabled')
         choose.configure(state='disabled' if busy or session else 'normal')
         setup.configure(state='disabled' if busy or session or selected is None else 'normal')
@@ -157,7 +165,11 @@ def build_dialog(parent,workspace,language='zh-CN'):
         # Every claim changes the durable revision; refresh explicitly before editing.
         if operation in ('tick','ensure'):
             revision=None
-        message.set(t(labels.get(result.get('status'),'未知状态')))
+        if 'background_authorized' in result:
+            background_text.set(('后台离线授权已开启 / Offline background permission enabled' if result['background_authorized'] else '后台授权关闭 / Background permission disabled')+'；未注册系统任务 / No OS task registered')
+        elif operation in ('setup','save','background-enable','background-disable','background-read'):
+            background_text.set('后台授权需重新读取 / Reload background permission')
+        message.set(t(labels.get(result.get('status'),'未知状态')) if result.get('status') not in ('available','policy-hold') else ('已读取 / Loaded' if result['status']=='available' else '策略不允许 / Policy held'))
         generation=result.get('generation')
         details.set(('Generation: '+generation) if isinstance(generation,str) else '')
         session_text.set(t('本窗口自动维护已开启' if session else '本窗口自动维护已停止'))
@@ -170,6 +182,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
         value=filedialog.askdirectory(parent=win,title=t('请选择目录'),mustexist=True)
         if value:
             selected=value
+            background_text.set('后台授权未读取 / Background permission not loaded')
             revision=None
             path.set(value)
             details.set('')
@@ -257,6 +270,24 @@ def build_dialog(parent,workspace,language='zh-CN'):
     for b in (setup,save,run):
         b.pack(side='left',padx=3)
     ttk.Label(settings,textvariable=session_text).pack(anchor='w')
+    def set_background(enabled):
+        if revision is None or busy or session:
+            return
+        prompt=('明确授权未来独立后台进程按当前离线策略运行？不下载、不注册系统任务。'
+                if enabled else '撤销后台授权？已领取的工作不会被强制中断。')
+        if messagebox.askyesno(t('运行环境诊断'),prompt if language!='en' else
+                ('Authorize future independent offline worker? No download or OS task registration.' if enabled else
+                 'Revoke background consent? An already claimed operation is not forcibly interrupted.'),parent=win):
+            start_policy('background-enable' if enabled else 'background-disable',revision=revision,confirmed=True)
+    background_bar=ttk.Frame(settings)
+    background_bar.pack(fill='x',pady=4)
+    background_read=ttk.Button(background_bar,text='后台状态 / Status',command=lambda:start_policy('background-read'))
+    background_enable=ttk.Button(background_bar,text='授权 / Enable',command=lambda:set_background(True))
+    background_disable=ttk.Button(background_bar,text='撤销 / Revoke',command=lambda:set_background(False))
+    for b in (background_read,background_enable,background_disable):
+        b.pack(side='left',padx=3)
+    ttk.Label(settings,textvariable=background_text,wraplength=500).pack(anchor='w')
+    win._einstein_background=(background_read,background_enable,background_disable,background_text)
     win._einstein_policy=(setup,save,run,mode,hours,session_text)
     win._einstein_tick=session_tick
     timer=win.after(60000,on_timer)
