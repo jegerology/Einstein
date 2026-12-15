@@ -4,6 +4,7 @@ No production registration or generic command runner. Task uses the current
 interactive user and least privilege. No passwords or elevation. Requires a
 reviewed exact frozen bundle in trusted same-user local scratch storage.
 """
+import base64
 import hashlib
 import json
 import os
@@ -211,9 +212,10 @@ def validate_export(raw,expected):
 
 
 def _system(name):
-    if os.name!='nt' or name not in ('schtasks.exe','whoami.exe'):
+    if os.name!='nt' or name not in ('schtasks.exe','whoami.exe','powershell.exe'):
         raise ValueError('Windows diagnostic only')
-    exe=Path(os.environ['SYSTEMROOT'])/'System32'/name
+    system=Path(os.environ['SYSTEMROOT'])/'System32'
+    exe=(system/'WindowsPowerShell'/'v1.0'/name if name=='powershell.exe' else system/name)
     if not exe.is_file():
         raise ValueError('system tool unavailable')
     return exe
@@ -244,8 +246,40 @@ def _task(name,args):
 
 
 def query(name):
-    r=_task(name,['/Query','/XML'])
-    return r.stdout if r.returncode==0 else None
+    """Return exact named task XML, or None only after successful enumeration.
+
+    A failed schtasks query is ambiguous (absent, denied, service error).
+    Use the native COM service in a fixed noninteractive PowerShell reader.
+    No other task names or definitions are emitted.
+    """
+    if not NAME.fullmatch(name):
+        raise ValueError('generated task name required')
+    script=(
+        "$ErrorActionPreference='Stop';"
+        "$service=New-Object -ComObject Schedule.Service;"
+        "$service.Connect();"
+        "$tasks=$service.GetFolder('\\').GetTasks(1);"
+        "if($tasks.Count -gt 10000){throw 'task budget'};"
+        "$match=@($tasks|Where-Object {$_.Name -ceq '"+name+"'});"
+        "if($match.Count -eq 0){[Console]::WriteLine('ABSENT')}"
+        "elseif($match.Count -eq 1){[Console]::WriteLine('XML:'+"
+        "[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($match[0].Xml)))}"
+        "else{throw 'task identity conflict'}")
+    r=_call('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-Command',script])
+    if r.returncode or len(r.stdout)>90000:
+        raise RuntimeError('native task query unavailable')
+    value=r.stdout.strip()
+    if value==b'ABSENT':
+        return None
+    if not value.startswith(b'XML:'):
+        raise RuntimeError('unexpected native task query output')
+    try:
+        raw=base64.b64decode(value[4:],validate=True)
+    except ValueError as exc:
+        raise RuntimeError('invalid native task query encoding') from exc
+    if not raw or len(raw)>65536:
+        raise RuntimeError('native task XML budget')
+    return raw
 
 
 def register(name,xml_path,expected,*,confirmed=False):
