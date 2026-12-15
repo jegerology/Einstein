@@ -104,42 +104,110 @@ def task_xml(name,executable,store,sid,reviewed_bundle,*,confirmed=False):
     return ET.tostring(task,encoding='utf-16',xml_declaration=True)
 
 
-def validate_export(raw,expected):
-    """Check critical task semantics before run/delete; fail closed."""
-    def parse(data):
-        if len(data)>65536:
-            raise ValueError('task XML budget')
-        text=data.decode('utf-16') if data.startswith((b'\xff\xfe',b'\xfe\xff')) else data.decode('utf-8-sig')
-        if '<!DOCTYPE' in text.upper() or '<!ENTITY' in text.upper():
-            raise ValueError('unsafe XML')
-        return ET.fromstring(text)
-    actual,wanted=parse(raw),parse(expected)
+# Microsoft's Task Scheduler schema defines defaults for these optional
+# settings. Missing required identity or action fields are never accepted.
+_DEFAULTS={'MultipleInstancesPolicy':'IgnoreNew','StartWhenAvailable':'false',
+           'AllowStartOnDemand':'true','Enabled':'true','Hidden':'false',
+           'DisallowStartIfOnBatteries':'true','StopIfGoingOnBatteries':'true'}
+_BOOLEAN={'StartWhenAvailable','AllowStartOnDemand','Enabled','Hidden',
+          'DisallowStartIfOnBatteries','StopIfGoingOnBatteries'}
+
+
+def _parse(data):
+    if type(data) is not bytes or len(data)>65536:
+        raise ValueError('task XML budget')
+    if data.startswith((b'\xff\xfe',b'\xfe\xff')):
+        text=data.decode('utf-16')
+    elif data.startswith(b'<\x00'):
+        text=data.decode('utf-16-le')
+    else:
+        text=data.decode('utf-8-sig')
+    if '<!DOCTYPE' in text.upper() or '<!ENTITY' in text.upper():
+        raise ValueError('unsafe XML')
+    return ET.fromstring(text)
+
+
+def _one(parent,tag):
+    rows=parent.findall(N+tag)
+    return rows[0] if len(rows)==1 else None
+
+
+def _setting(parent,tag):
+    nodes=parent.findall(N+tag)
+    if len(nodes)>1:
+        return None
+    value=nodes[0].text if nodes else _DEFAULTS.get(tag)
+    if tag in _BOOLEAN:
+        return {'1':'true','0':'false'}.get(value,value)
+    return value
+
+
+def _duration(value):
+    # Canonicalize the limited equivalent PT... duration forms emitted by
+    # the scheduler; do not accept unbounded or calendar-dependent periods.
+    if type(value) is not str:
+        return None
+    m=re.fullmatch(r'PT(?:(\d{1,4})H)?(?:(\d{1,4})M)?(?:(\d{1,4})S)?',value)
+    if not m or not any(m.groups()):
+        return None
+    h,minutes,seconds=(int(v or '0') for v in m.groups())
+    return h*3600+minutes*60+seconds
+
+
+def export_mismatches(raw,expected):
+    """Return field names only; never log task paths, account or argument text."""
+    try:
+        actual,wanted=_parse(raw),_parse(expected)
+    except (ValueError,UnicodeError,ET.ParseError):
+        return ['XML']
     if actual.tag!=N+'Task' or wanted.tag!=N+'Task':
-        return False
-    # Scheduler may insert defaults and metadata. Compare the security-
-    # relevant requested values; refuse extra principals/actions/triggers.
-    for section in ('Principals','Actions'):
-        a,b=actual.find(N+section),wanted.find(N+section)
-        if a is None or b is None or len(a)!=1 or len(b)!=1:
-            return False
-        if a[0].tag!=b[0].tag:
-            return False
-        if section=='Actions' and (a.get('Context')!=b.get('Context') or len(a[0])!=3):
-            return False
-        if section=='Principals' and a[0].get('id')!=b[0].get('id'):
-            return False
-        for node in b[0]:
-            if a[0].findtext(node.tag)!=node.text:
-                return False
-    triggers=actual.find(N+'Triggers')
-    if triggers is not None and len(triggers):
-        return False
-    for path in ('RegistrationInfo/Description','Settings/MultipleInstancesPolicy','Settings/StartWhenAvailable',
-                 'Settings/AllowStartOnDemand','Settings/Enabled','Settings/ExecutionTimeLimit'):
-        path='/'.join(N+x for x in path.split('/'))
-        if actual.findtext(path)!=wanted.findtext(path):
-            return False
-    return True
+        return ['Task']
+    errors=[]
+    a,b=_one(actual,'Principals'),_one(wanted,'Principals')
+    pa,pb=_one(a,'Principal') if a is not None else None,_one(b,'Principal') if b is not None else None
+    if a is None or b is None or len(a)!=1 or len(b)!=1 or pa is None or pb is None:
+        errors.append('Principals')
+    else:
+        # Principal IDs are references internal to the XML, not user identity.
+        # Accept a normalized ID only when the action context still binds to it.
+        for tag in ('UserId','LogonType','RunLevel'):
+            x,y=_one(pa,tag),_one(pb,tag)
+            if x is None or y is None or x.text!=y.text:
+                errors.append('Principal/'+tag)
+        if any(node.tag not in {N+t for t in ('UserId','LogonType','RunLevel','DisplayName')} for node in pa):
+            errors.append('Principal/extra')
+    a,b=_one(actual,'Actions'),_one(wanted,'Actions')
+    ea,eb=_one(a,'Exec') if a is not None else None,_one(b,'Exec') if b is not None else None
+    if a is None or b is None or len(a)!=1 or len(b)!=1 or ea is None or eb is None or len(ea)!=3:
+        errors.append('Actions')
+    else:
+        if pa is None or pb is None or not pa.get('id') or a.get('Context')!=pa.get('id') or b.get('Context')!=pb.get('id'):
+            errors.append('Actions/Context')
+        for tag in ('Command','Arguments','WorkingDirectory'):
+            x,y=_one(ea,tag),_one(eb,tag)
+            if x is None or y is None or x.text!=y.text:
+                errors.append('Exec/'+tag)
+    triggers=actual.findall(N+'Triggers')
+    if len(triggers)>1 or any(len(node) for node in triggers):
+        errors.append('Triggers')
+    ar,wr=_one(actual,'RegistrationInfo'),_one(wanted,'RegistrationInfo')
+    if ar is None or wr is None or ar.findtext(N+'Description')!=wr.findtext(N+'Description'):
+        errors.append('RegistrationInfo/Description')
+    a,b=_one(actual,'Settings'),_one(wanted,'Settings')
+    if a is None or b is None:
+        errors.append('Settings')
+    else:
+        for tag in _DEFAULTS:
+            if _setting(a,tag)!=_setting(b,tag) or _setting(a,tag) is None:
+                errors.append('Settings/'+tag)
+        x,y=_duration(a.findtext(N+'ExecutionTimeLimit')),_duration(b.findtext(N+'ExecutionTimeLimit'))
+        if x is None or y is None or x!=y:
+            errors.append('Settings/ExecutionTimeLimit')
+    return errors
+
+
+def validate_export(raw,expected):
+    return not export_mismatches(raw,expected)
 
 
 def _system(name):
@@ -193,7 +261,8 @@ def register(name,xml_path,expected,*,confirmed=False):
     if r.returncode:
         return {'status':'registration-unconfirmed'}
     observed=query(name)
-    return {'status':'registered' if observed and validate_export(observed,expected) else 'registration-unconfirmed'}
+    errors=export_mismatches(observed,expected) if observed is not None else ['Query']
+    return {'status':'registered' if not errors else 'registration-unconfirmed','mismatches':errors}
 
 
 def trigger(name,expected,*,confirmed=False):
@@ -212,7 +281,8 @@ def remove(name,expected,*,confirmed=False):
     observed=query(name)
     if observed is None:
         return {'status':'absent-or-unavailable'}
-    if not validate_export(observed,expected):
-        return {'status':'conflict'}
+    errors=export_mismatches(observed,expected)
+    if errors:
+        return {'status':'conflict','mismatches':errors}
     r=_task(name,['/Delete','/F'])
     return {'status':'removed' if r.returncode==0 and query(name) is None else 'removal-unconfirmed'}
