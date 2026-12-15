@@ -41,7 +41,8 @@ def main():
         from workspace_copy_ui_smoke import smoke as copy
         from knowledge_ai_ui_smoke import smoke as knowledge
         from ecosystem_discovery_ui_smoke import smoke as ecosystem
-        checks={'knowledge':knowledge,'ecosystem':ecosystem,'copy':copy,'search':search,'text_index':text_index,'conversation':conversation,'ai':ai,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
+        from pdf_index_ui_smoke import real_smoke as pdf_index
+        checks={'pdf_index':pdf_index,'knowledge':knowledge,'ecosystem':ecosystem,'copy':copy,'search':search,'text_index':text_index,'conversation':conversation,'ai':ai,'personal':personal,'worker':worker_drill,'runtime':runtime,'picker':picker,'desktop':smoke,'preferences':preferences,
                 'models':models,'backup':backup,'startup':startup}
         if args[1] not in checks:
             return 2
