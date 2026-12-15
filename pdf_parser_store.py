@@ -126,7 +126,15 @@ def ensure(directory,*,online=False,confirmed=False):
                 'install','--no-index','--no-deps','--no-cache-dir','--no-compile','--only-binary=:all:',
                 '--require-hashes','--find-links',str(wheels),'--target',str(target),'-r',str(req)],stage)
             script=path/'python'/'einstein_pdf_worker.py'
-            script.write_bytes(Path(worker.__file__).read_bytes())
+            resource=Path(worker.__file__)
+            if (not resource.is_absolute() or resource.resolve()!=resource or not resource.is_file()
+                    or resource.is_symlink() or not 0<resource.stat().st_size<=65536):
+                raise ValueError('trusted packaged worker source unavailable')
+            with resource.open('rb') as stream:
+                worker_bytes=stream.read(65537)
+            if len(worker_bytes)>65536:
+                raise ValueError('worker source budget')
+            script.write_bytes(worker_bytes)
             source=stage/'generated.pdf';source.write_bytes(package.fixture())
             manifest=installed_runtime._manifest(path)
             result=_call(path,source)

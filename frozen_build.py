@@ -14,7 +14,7 @@ import sys
 import tempfile
 import zipfile
 
-from windows_build_evidence import CANDIDATES,fetch,select,wheel_metadata
+from windows_build_evidence import CANDIDATES,fetch,select,wheel_metadata,advisory_ids
 
 PINS=(
     '500bd58c7bf7e584a8435adccbd763a0b918d5c12b08d74ff50fd79b2915458b',
@@ -32,12 +32,6 @@ def metadata(name,version):
     if not re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',name) or not re.fullmatch(r'[A-Za-z0-9_.+-]{1,64}',version):
         raise ValueError('invalid package identity')
     return json.loads(fetch(f'https://pypi.org/pypi/{name}/{version}/json','pypi.org',4*1024*1024))
-
-
-def advisory_ids(meta):
-    if type(meta.get('vulnerabilities')) is not list:
-        raise ValueError('advisory evidence unavailable')
-    return sorted(str(v['id']) for v in meta['vulnerabilities'] if not v.get('withdrawn'))
 
 
 def acquire(wheelhouse):
@@ -114,7 +108,8 @@ def build(source,output):
         command([python,'-I','-m','PyInstaller','--noconfirm','--clean','--onedir','--console',
                  '--noupx','--name','EinsteinDiagnostic','--paths',source,
                  '--distpath',root/'dist','--workpath',root/'build','--specpath',root,
-                 '--add-data',str(source/'contracts')+':contracts',source/'frozen_trial.py'],root,env,240)
+                 '--add-data',str(source/'contracts')+':contracts',
+                 '--add-data',str(source/'pdf_text_worker.py')+':.',source/'frozen_trial.py'],root,env,240)
         bundle=root/'dist'/'EinsteinDiagnostic'
         # Generate a real internal ZIP and test its extracted bytes, never publish the binary.
         archive=root/'EinsteinDiagnostic.zip'
@@ -163,9 +158,9 @@ def build(source,output):
         login=command(args+['login','--confirm-manual-entry','--safe-mode'],root,env,parse=True)
         if login.get('status')!='skipped' or login.get('os_registration') is not False:
             raise RuntimeError('frozen guarded login route failed')
-        smoke={k:command([exe,'--confirm-generated-native-smoke',k],root,env,timeout=90,parse=True)
-               for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem')}
-        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem')):
+        smoke={k:command([exe,'--confirm-generated-native-smoke',k],root,env,timeout=540 if k=='pdf_index' else 90,parse=True)
+               for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem','pdf_index')}
+        if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem','pdf_index')):
             raise RuntimeError('frozen GUI failed')
         inventory=[]
         total=0
