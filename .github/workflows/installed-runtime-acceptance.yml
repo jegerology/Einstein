@@ -1,0 +1,126 @@
+name: Foundation installed runtime acceptance
+on:
+  push:
+    branches: [chatgpt/foundation-installed-runtime]
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.repository == 'jegerology/Einstein' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - name: Checkout exact public commit without stored credentials
+        shell: bash
+        run: |
+          git init .
+          git remote add origin https://github.com/jegerology/Einstein.git
+          git -c credential.helper= fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object contracts/ecosystem-v0.1.json)" = "5539fd2adb2f9dcd3d530585d674bafcc95b66a2"
+          test "$(git hash-object contracts/capabilities-v1.json)" = "18dd3501f31fddcdf864c9b83fb8fca6362f2fc3"
+      - name: Run full standard-library suite
+        shell: bash
+        run: |
+          python --version
+          python -m unittest discover -s tests -v
+      - name: Actual offline dependency installation drill
+        shell: bash
+        run: python offline_wheel_drill.py --confirm-synthetic-drill
+      - name: Actual generated managed dependency lifecycle
+        shell: bash
+        run: python managed_env_drill.py --confirm-synthetic-drill
+      - name: Actual pinned standalone Python download and isolated component install
+        shell: bash
+        run: python runtime_bootstrap.py --confirm-internal-generated-diagnostic
+      - name: Actual pinned runtime cache offline reuse and repair
+        shell: bash
+        run: python runtime_cache_drill.py --confirm-synthetic-drill
+      - name: Actual installed runtime generation reuse and offline repair
+        shell: bash
+        run: python installed_runtime_drill.py --confirm-synthetic-drill
+      - name: Windows native Tk window smoke
+        if: matrix.os == 'windows-2022'
+        shell: bash
+        run: |
+          python desktop_smoke.py --confirm-synthetic-smoke
+          python preferences_smoke.py --confirm-synthetic-smoke
+          python model_inventory_smoke.py --confirm-synthetic-smoke
+          python backup_smoke.py --confirm-synthetic-smoke
+          python startup_ui_smoke.py --confirm-synthetic-smoke
+          python workspace_launcher_smoke.py --confirm-synthetic-smoke
+          python windows_login_drill.py --confirm-synthetic-drill
+      - name: Linux virtual display Tk window smoke
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          if command -v xvfb-run >/dev/null 2>&1 && python -c 'import tkinter'; then
+            xvfb-run -a python desktop_smoke.py --confirm-synthetic-smoke
+            xvfb-run -a python preferences_smoke.py --confirm-synthetic-smoke
+            xvfb-run -a python model_inventory_smoke.py --confirm-synthetic-smoke
+            xvfb-run -a python backup_smoke.py --confirm-synthetic-smoke
+            xvfb-run -a python startup_ui_smoke.py --confirm-synthetic-smoke
+            xvfb-run -a python workspace_launcher_smoke.py --confirm-synthetic-smoke
+          else
+            echo 'GUI-SMOKE-SKIPPED: Tk or xvfb unavailable; not native GUI acceptance'
+          fi
+      - name: Linux only verified restic artifact and adapter drills
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          set -eu
+          workspace="$PWD"
+          scratch="$(mktemp -d "$RUNNER_TEMP/einstein-restic-XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          cd "$scratch"
+          version=0.16.4-2ubuntu0.24.04.3
+          apt-get -o APT::Get::AllowUnauthenticated=false download "restic=$version"
+          set -- restic_*.deb
+          test "$#" -eq 1
+          test "$(dpkg-deb -f "$1" Package)" = restic
+          test "$(dpkg-deb -f "$1" Version)" = "$version"
+          test "$(dpkg-deb -f "$1" Architecture)" = amd64
+          printf '%s  %s\n' e7086cc037f42ce18fbfd8e27197a492755e335e5e89fc22b75d0b1bbe81bd43 "$1" | sha256sum -c -
+          dpkg-deb -x "$1" extracted
+          binary="$scratch/extracted/usr/bin/restic"
+          printf '%s  %s\n' 9b3220dcd4b60ed28e65f4c82641a4411835f4edb8071646aa06b931f3ff092e "$binary" | sha256sum -c -
+          "$binary" version
+          cd "$workspace"
+          python restic_acceptance.py --binary "$binary" --confirm-synthetic-drill
+          python restic_adapter_drill.py --binary "$binary" --confirm-synthetic-drill
+      - name: Hash-locked internal frozen build and extracted native smoke
+        if: matrix.os == 'windows-2022'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/einstein-frozen-evidence"
+          python frozen_build.py --source . --output "$RUNNER_TEMP/einstein-frozen-evidence/frozen-diagnostic.json" --confirm-internal-generated-diagnostic
+      - name: Retain diagnostic evidence only (no executable)
+        if: always() && matrix.os == 'windows-2022'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Einstein-frozen-diagnostic-evidence
+          path: ${{ runner.temp }}/einstein-frozen-evidence/frozen-diagnostic.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Build updated allowlisted source trial and test extracted archive
+        if: matrix.os == 'windows-2022'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/einstein-v4-source"
+          python source_package.py --source . --output "$RUNNER_TEMP/einstein-v4-source/Einstein-V4-source-trial.zip" --commit "$GITHUB_SHA" --gui --confirm-generated-trial
+      - name: Retain source-only trial candidate
+        if: matrix.os == 'windows-2022'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Einstein-V4-source-trial-ci
+          path: ${{ runner.temp }}/einstein-v4-source/Einstein-V4-source-trial.zip
+          if-no-files-found: error
+          retention-days: 7

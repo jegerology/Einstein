@@ -1,0 +1,2 @@
+# Closed workspace copy window
+Backup page opens a non-overwriting copy dialog for a different, closed local workspace. Explicit source and independent empty destination, confirmation, background worker, checksum and counts, no activation. Current open workspace and overlapping paths rejected. No external files, index, models, encryption or full recovery wizard. Generated native and frozen smoke tests cancellation, rejection of open workspace and actual retained history. No release approval.

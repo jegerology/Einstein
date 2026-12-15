@@ -1,0 +1,1 @@
+One-shot owner-local diagnostic worker, usable by an external scheduler only after explicit setup. No daemon, no OS registration, no auto-start. Same durable policy/claim gate as foreground/manual routes. Safe mode, manual default, offline behavior, concurrent lock and interrupted task hold; actual separate-process smoke. No production installation or arbitrary command support.
