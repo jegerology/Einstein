@@ -29,6 +29,7 @@ task_ledger.py workbench_status.py workspace_admin.py workspace_migration.py
 docs/ARCHITECTURE-V1.md docs/ECOSYSTEM-CONTRACT-V0.1.md
 docs/RESTIC-LOCAL-ADAPTER.md docs/MIGRATION-ENVIRONMENT.md
 TRIAL-WINDOWS.txt trial.cmd
+ecosystem_discovery.py ecosystem_discovery_dialog.py ecosystem_discovery_ui_smoke.py docs/ECOSYSTEM-DISCOVERY.md
 docx_text.py docs/DOCX-TEXT.md docs/DOCX-INDEX.md
 text_index.py text_index_dialog.py text_index_ui_smoke.py docs/TEXT-INDEX.md docs/TEXT-INDEX-UI.md
 local_file_search.py local_search_dialog.py local_search_ui_smoke.py docs/LOCAL-FILE-SEARCH.md
@@ -155,7 +156,7 @@ def smoke(archive,commit,*,gui=False):
         if call('einstein_trial.py',*args,'status')['workspace']['settings']['status']!='available':
             raise RuntimeError('trial status mismatch')
         if gui:
-            for script in ('desktop_smoke.py','preferences_smoke.py','model_inventory_smoke.py','backup_smoke.py','startup_ui_smoke.py','workspace_launcher_smoke.py','runtime_ui_smoke.py','personal_task_ui_smoke.py','ai_dialog_smoke.py','conversation_ui_smoke.py','local_search_ui_smoke.py','text_index_ui_smoke.py'):
+            for script in ('desktop_smoke.py','preferences_smoke.py','model_inventory_smoke.py','backup_smoke.py','startup_ui_smoke.py','workspace_launcher_smoke.py','runtime_ui_smoke.py','personal_task_ui_smoke.py','ai_dialog_smoke.py','conversation_ui_smoke.py','local_search_ui_smoke.py','text_index_ui_smoke.py','ecosystem_discovery_ui_smoke.py'):
                 if call(script,'--confirm-synthetic-smoke')['status']!='passed':
                     raise RuntimeError('extracted GUI failed')
     return {'status':'passed','scope':'extracted-source-trial','native_gui':gui}
