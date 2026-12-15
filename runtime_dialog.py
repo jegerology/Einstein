@@ -155,7 +155,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
             revision=p['revision']
             mode.set(p['mode'])
             hours.set(str(p['interval']//3600))
-        elif operation in ('setup','save'):
+        elif operation in ('setup','save','background-enable','background-disable','background-read'):
             revision=None
         if result.get('status')=='completed':
             result=result['maintenance']
