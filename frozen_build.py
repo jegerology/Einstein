@@ -162,6 +162,10 @@ def build(source,output):
                for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem','pdf_index')}
         if any(smoke[k]['status']!='passed' for k in ('desktop','preferences','models','backup','startup','picker','runtime','worker','personal','ai','conversation','search','text_index','copy','knowledge','ecosystem','pdf_index')):
             raise RuntimeError('frozen GUI failed')
+        from windows_task_diagnostic_drill import drill as task_drill
+        scheduled=task_drill(exe,confirmed=True)
+        if scheduled['status']!='passed':
+            raise RuntimeError('native scheduled worker diagnostic failed')
         inventory=[]
         total=0
         for path in sorted(extracted.rglob('*')):
@@ -176,7 +180,7 @@ def build(source,output):
                                   'sha256':hashlib.sha256(data).hexdigest()})
         return {'status':'diagnostic-passed','audited_versions':audited,'python':sys.version.split()[0],
                 'binary_built':True,'file_count':len(inventory),'total_bytes':total,
-                'native_gui':smoke,'guarded_login':True,'files':inventory,'archive_sha256':archive_sha256,
+                'native_gui':smoke,'native_task_scheduler':scheduled,'guarded_login':True,'files':inventory,'archive_sha256':archive_sha256,
                 'archive_bytes':archive_size,'archive_members_verified':len(member_hashes),
                 'release_allowed':False}
 
