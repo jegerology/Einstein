@@ -192,7 +192,7 @@ def export_mismatches(raw,expected):
     if len(triggers)>1 or any(len(node) for node in triggers):
         errors.append('Triggers')
     ar,wr=_one(actual,'RegistrationInfo'),_one(wanted,'RegistrationInfo')
-    if ar is None or wr is None or ar.findtext(N+'Description')!=wr.findtext(N+'Description'):
+    if ar is None or wr is None or _one(ar,'Description') is None or _one(wr,'Description') is None or ar.findtext(N+'Description')!=wr.findtext(N+'Description'):
         errors.append('RegistrationInfo/Description')
     a,b=_one(actual,'Settings'),_one(wanted,'Settings')
     if a is None or b is None:
@@ -201,7 +201,7 @@ def export_mismatches(raw,expected):
         for tag in _DEFAULTS:
             if _setting(a,tag)!=_setting(b,tag) or _setting(a,tag) is None:
                 errors.append('Settings/'+tag)
-        x,y=_duration(a.findtext(N+'ExecutionTimeLimit')),_duration(b.findtext(N+'ExecutionTimeLimit'))
+        x,y=(_duration(_one(parent,'ExecutionTimeLimit').text) if _one(parent,'ExecutionTimeLimit') is not None else None for parent in (a,b))
         if x is None or y is None or x!=y:
             errors.append('Settings/ExecutionTimeLimit')
     return errors
@@ -260,7 +260,7 @@ def query(name):
         "$service.Connect();"
         "$tasks=$service.GetFolder('\\').GetTasks(1);"
         "if($tasks.Count -gt 10000){throw 'task budget'};"
-        "$match=@($tasks|Where-Object {$_.Name -ceq '"+name+"'});"
+        "$match=@($tasks|Where-Object {$_.Name -ieq '"+name+"'});"
         "if($match.Count -eq 0){[Console]::WriteLine('ABSENT')}"
         "elseif($match.Count -eq 1){[Console]::WriteLine('XML:'+"
         "[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($match[0].Xml)))}"
