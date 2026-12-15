@@ -28,11 +28,21 @@ def drill(confirmed=False):
         policy.configure(root,p['revision'],mode='offline',interval=3600,confirmed=True)
         if call('--safe-mode')[1]['status']!='disabled':
             raise RuntimeError('safe mode failed')
-        rc,first=call()
+        if call('--background')[1]['status']!='background-consent-required':
+            raise RuntimeError('foreground policy incorrectly authorizes background')
+        revision=policy.read(root)['revision']
+        grant=policy.configure_background(root,revision,enabled=True,confirmed=True)
+        if grant['status']!='recorded' or not grant['background_authorized']:
+            raise RuntimeError('background consent not recorded')
+        rc,first=call('--background')
         if rc!=0 or first['status']!='completed' or first['maintenance']['status']!='offline-unavailable':
             raise RuntimeError('worker did not use durable offline policy')
-        if call()[1]['status']!='not-due':
+        if call('--background')[1]['status']!='not-due':
             raise RuntimeError('duplicate worker attempt')
+        before=policy.read(root)
+        revoked=policy.configure_background(root,before['revision'],enabled=False,confirmed=True)
+        if revoked['status']!='recorded' or call('--background')[1]['status']!='background-consent-required':
+            raise RuntimeError('revoked consent did not stop new background claim')
         before=policy.read(root)
         if policy.claim(root,now=before['last_attempt']+3600)['status']!='claimed':
             raise RuntimeError('interruption fixture failed')
@@ -40,7 +50,7 @@ def drill(confirmed=False):
         if rc==0 or held['status']!='reconcile-required':
             raise RuntimeError('unknown outcome not held')
         return {'status':'passed','scope':'generated-independent-maintenance-worker',
-                'separate_process':True,'offline_policy':True,'duplicate_held':True,
+                'separate_process':True,'offline_policy':True,'independent_background_consent':True,'revocation_held':True,'duplicate_held':True,
                 'interrupted_held':True,'safe_mode':True,'os_registration':False,
                 'daemon_started':False}
 

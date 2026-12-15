@@ -43,7 +43,7 @@ history_budget.py docs/HISTORY-BUDGET.md
 conversation_history.py conversation_send.py conversation_dialog.py conversation_ui_smoke.py docs/CONVERSATION-HISTORY.md docs/CONVERSATION-UI.md
 ai_dialog.py ai_dialog_smoke.py docs/AI-DIALOG.md
 personal_tasks.py personal_task_dialog.py personal_task_ui_smoke.py docs/PERSONAL-TASKS.md docs/PERSONAL-TASK-UI.md
-maintenance_schedule.py docs/V5-INTEGRATED.md
+maintenance_schedule.py docs/V5-INTEGRATED.md docs/BACKGROUND-CONSENT.md
 maintenance_worker.py maintenance_worker_drill.py docs/MAINTENANCE-WORKER.md
 runtime_policy.py docs/RUNTIME-POLICY.md docs/RUNTIME-SCHEDULING-UI.md
 runtime_dialog.py runtime_ui_smoke.py runtime_bootstrap.py runtime_cache.py installed_runtime.py

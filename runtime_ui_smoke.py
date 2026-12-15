@@ -102,6 +102,22 @@ def smoke(confirmed=False):
                 hours.set('1')
                 save.invoke()
                 wait(root,lambda:message.get()=='维护策略已保存',errors)
+            read_background,enable_background,disable_background,background_text=win._einstein_background
+            read_background.invoke()
+            wait(root,lambda:'后台授权关闭' in background_text.get() and not win._einstein_busy(),errors)
+            with patch('tkinter.messagebox.askyesno',return_value=False):
+                enable_background.invoke()
+            if runtime_policy.background_status(store)['background_authorized']:
+                raise RuntimeError('cancel enabled background permission')
+            with patch('tkinter.messagebox.askyesno',return_value=True):
+                enable_background.invoke()
+                wait(root,lambda:'后台离线授权已开启' in background_text.get() and not win._einstein_busy(),errors)
+                if not runtime_policy.background_status(store)['background_authorized']:
+                    raise RuntimeError('background permission not persisted')
+                disable_background.invoke()
+                wait(root,lambda:'后台授权关闭' in background_text.get() and not win._einstein_busy(),errors)
+            if runtime_policy.background_status(store)['background_authorized']:
+                raise RuntimeError('revocation not persisted')
             policy=runtime_policy.read(store)
             if policy['mode']!='offline' or policy['interval']!=3600:
                 raise RuntimeError('policy not persisted')
@@ -133,7 +149,8 @@ def smoke(confirmed=False):
             'offline_backend':True,'cancel_preserved':True,'busy_close_protected':True,
             'navigation_during_maintenance':True,'workspace_preserved':True,
             'network_download_tested_here':False,'persistent_policy':True,
-            'session_tick':True,'manual_auto_interlock':True,'session_stop':True}
+            'session_tick':True,'manual_auto_interlock':True,'session_stop':True,
+            'background_consent_ui':True,'background_revocation_ui':True}
 
 
 if __name__=='__main__':
