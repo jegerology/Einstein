@@ -28,8 +28,10 @@ def drill(executable,*,confirmed=False):
         xml=task.task_xml(name,exe,store,task.current_sid(),digest,confirmed=True)
         path=base/'task.xml';path.write_bytes(xml)
         try:
-            if task.register(name,path,xml,confirmed=True)['status']!='registered':
-                raise RuntimeError('native task registration not confirmed')
+            registration=task.register(name,path,xml,confirmed=True)
+            if registration['status']!='registered':
+                print(json.dumps({'registration':registration},sort_keys=True),flush=True)
+                raise RuntimeError('native task registration not confirmed: '+json.dumps(registration,sort_keys=True))
             if task.register(name,path,xml,confirmed=True)['status']!='conflict':
                 raise RuntimeError('duplicate registration not held')
             if task.bundle_digest(exe.parent)!=digest:
@@ -53,11 +55,27 @@ def drill(executable,*,confirmed=False):
             if policy.background_status(store)['background_authorized']:
                 raise RuntimeError('revocation not persisted')
         finally:
-            observed=task.query(name)
-            if observed is not None:
-                result=task.remove(name,xml,confirmed=True)
-                if result['status']!='removed':
-                    raise RuntimeError('generated task cleanup unconfirmed')
+            # Fail closed even if native registration or export validation fails.
+            # Revocation does not forcibly interrupt a claim already in flight.
+            try:
+                for _ in range(20):
+                    try:
+                        state=policy.read(store)
+                        revoked=policy.configure_background(store,state['revision'],enabled=False,confirmed=True)
+                        if revoked['status'] in ('recorded','unchanged'):
+                            break
+                    except InstanceUnavailable:
+                        pass
+                    time.sleep(.1)
+                else:
+                    raise RuntimeError('diagnostic background revocation unconfirmed')
+            finally:
+                observed=task.query(name)
+                if observed is not None:
+                    result=task.remove(name,xml,confirmed=True)
+                    if result['status']!='removed':
+                        print(json.dumps({'cleanup':result},sort_keys=True),flush=True)
+                        raise RuntimeError('generated task cleanup unconfirmed: '+json.dumps(result,sort_keys=True))
         if task.query(name) is not None:
             raise RuntimeError('generated task still present')
     return {'status':'passed','scope':'generated-native-task-scheduler','actual_registration':True,
