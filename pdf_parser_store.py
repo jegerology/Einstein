@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import subprocess
 import uuid
 
 import installed_runtime
@@ -58,14 +59,29 @@ def _exe(path):
     return path/'python'/('python.exe' if os.name=='nt' else 'bin/python3.12')
 
 
-def _call(path,source):
+def _call(path,source,*,private=False):
     # The worker and its dependencies live inside the verified generation.
     # -I ignores the host environment; -B avoids runtime bytecode writes.
     script=path/'python'/'einstein_pdf_worker.py'
     packages=path/'python'/'einstein_pdf_packages'
     loader="import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_path(sys.argv.pop(1),run_name='__main__')"
-    result=json.loads(bootstrap._run(_exe(path),['-B','-c',loader,str(packages),str(script),
-                      '--file',str(source),'--confirm-generated-pdf'],path))
+    args=['-B','-c',loader,str(packages),str(script),'--file',str(source),'--confirm-generated-pdf']
+    if private:
+        # Do not print parser diagnostics or private text to the host console.
+        env={k:os.environ[k] for k in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','TEMP','TMP','TMPDIR') if k in os.environ}
+        env['PATH']=str(Path(env['SYSTEMROOT'])/'System32') if os.name=='nt' else '/usr/bin:/bin'
+        with tempfile.TemporaryFile(dir=source.parent) as output:
+            proc=subprocess.run([str(_exe(path)),'-I',*args],cwd=source.parent,env=env,
+                                stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.DEVNULL,timeout=90)
+            if proc.returncode:
+                raise ValueError('private parser rejected document')
+            output.seek(0)
+            data=output.read(1024*1024+1)
+        if len(data)>1024*1024:
+            raise ValueError('parser result budget')
+    else:
+        data=bootstrap._run(_exe(path),args,path)
+    result=json.loads(data)
     if (result.get('status')!='extracted' or result.get('parser_version')!=worker.VERSION
             or Path(result['prefix']).resolve()!=path/'python'
             or Path(result['base']).resolve()!=path/'python'):
@@ -147,3 +163,55 @@ def extract_generated(directory,source,*,confirmed=False):
         if _verified(root,row)!=path:
             return {'status':'parser-held'}
         return result
+
+
+def extract_selected(directory,source,*,confirmed=False):
+    """Explicit trusted local PDF only; parse a bounded private copy.
+
+    This is a diagnostic interface, not a hardened sandbox for hostile PDFs.
+    No network is intentionally used; OS-level network/memory isolation is
+    not provided. Temporary private copies may remain after a process crash.
+    """
+    if confirmed is not True:
+        return {'status':'confirmation-required'}
+    root=_root(directory)
+    p=Path(source)
+    if (not p.is_absolute() or p.resolve()!=p or p.is_relative_to(root)
+            or p.suffix.lower()!='.pdf' or not p.is_file() or p.is_symlink()):
+        raise ValueError('explicit local PDF required')
+    with workspace_instance(root):
+        row=_active(root)
+        path=_verified(root,row) if row else None
+        if path is None:
+            return {'status':'parser-held'}
+        info=p.lstat()
+        if info.st_nlink!=1 or not 0<info.st_size<=worker.MAX_FILE:
+            raise ValueError('PDF size or identity budget')
+        with p.open('rb') as stream:
+            data=stream.read(worker.MAX_FILE+1)
+        if len(data)!=info.st_size or not data.startswith(b'%PDF-') or p.stat().st_mtime_ns!=info.st_mtime_ns:
+            raise ValueError('PDF source changed or invalid')
+        sha=hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory(prefix='.pdf-read-',dir=root) as tmp:
+            staged=Path(tmp).resolve()/'selected.pdf'
+            with staged.open('xb') as stream:
+                stream.write(data)
+            if os.name=='posix':
+                staged.chmod(0o600)
+            result=_call(path,staged,private=True)
+        if _verified(root,row)!=path:
+            return {'status':'parser-held'}
+        pages=result.get('pages')
+        if (result.get('source_sha256')!=sha or type(pages) is not list
+                or not 1<=len(pages)<=worker.MAX_PAGES
+                or any(type(item) is not dict or set(item)!={'page','text'}
+                       or type(item['page']) is not int or item['page']!=i
+                       or type(item['text']) is not str or '\x00' in item['text']
+                       for i,item in enumerate(pages,1))):
+            raise ValueError('invalid parser evidence')
+        if sum(len(item['text'].encode('utf-8')) for item in pages)>worker.MAX_TEXT:
+            raise ValueError('PDF text budget')
+        if not any(item['text'].strip() for item in pages):
+            return {'status':'no-text-layer'}
+        return {'status':'extracted','source_sha256':sha,'size_bytes':len(data),'pages':pages,
+                'parser_version':worker.VERSION,'source_modified':False,'ocr':False}

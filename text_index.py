@@ -85,7 +85,7 @@ def _revision(db):
     return r[0]
 
 
-def _load(root,relative):
+def _load(root,relative,*,pdf_store=None):
     if (type(relative) is not str or not relative or len(relative)>MAX_PATH
             or '\\' in relative or ':' in relative or any(ord(c)<32 for c in relative)):
         raise ValueError('invalid relative path')
@@ -104,9 +104,19 @@ def _load(root,relative):
                             |getattr(stat,'FILE_ATTRIBUTE_SYSTEM',4))
                 or (i<len(parts)-1 and not stat.S_ISDIR(info.st_mode))):
             raise ValueError('unsafe source member')
-    if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or p.suffix.lower() not in EXTENSIONS
-            or info.st_size>(docx_text.MAX_ARCHIVE if p.suffix.lower()=='.docx' else MAX_FILE)):
+    is_pdf=p.suffix.lower()=='.pdf' and pdf_store is not None
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or (p.suffix.lower() not in EXTENSIONS and not is_pdf)
+            or info.st_size>(MAX_TOTAL if is_pdf else docx_text.MAX_ARCHIVE if p.suffix.lower()=='.docx' else MAX_FILE)):
         raise ValueError('unsupported file')
+    if is_pdf:
+        from pdf_parser_store import extract_selected
+        result=extract_selected(pdf_store,p,confirmed=True)
+        if result['status']!='extracted' or result['size_bytes']!=info.st_size or p.stat().st_mtime_ns!=info.st_mtime_ns:
+            raise ValueError('PDF unavailable or changed; retain previous index')
+        folded=_fold('\n'.join(item['text'] for item in result['pages']))
+        if len(folded.encode('utf-8'))>MAX_FILE*4:
+            raise ValueError('normalized PDF text budget')
+        return (relative,result['source_sha256'],folded,info.st_size)
     if p.suffix.lower()=='.docx':
         result=docx_text.extract(p,confirmed=True)
         if p.stat().st_mtime_ns!=info.st_mtime_ns or p.stat().st_size!=info.st_size:
@@ -128,7 +138,7 @@ def _load(root,relative):
     return (relative,hashlib.sha256(data).hexdigest(),folded,len(data))
 
 
-def rebuild(directory,source,files,revision,*,confirmed=False):
+def rebuild(directory,source,files,revision,*,confirmed=False,pdf_store=None):
     if confirmed is not True:
         return {'status':'confirmation-required'}
     if (type(files) is not tuple or not 1<=len(files)<=MAX_DOCS
@@ -139,11 +149,15 @@ def rebuild(directory,source,files,revision,*,confirmed=False):
     src=_folder(source)
     if root.is_relative_to(src) or src.is_relative_to(root):
         raise ValueError('separate source and index folders required')
+    if pdf_store is not None:
+        pdf_store=_folder(pdf_store)
+        if any(pdf_store.is_relative_to(p) or p.is_relative_to(pdf_store) for p in (root,src)):
+            raise ValueError('separate PDF parser store required')
     # Validate all requested documents before replacing anything.
     records=[]
     total=0
     for name in files:
-        row=_load(src,name)
+        row=_load(src,name,pdf_store=pdf_store)
         total+=len(row[2].encode('utf-8'))+row[3]
         if total>MAX_TOTAL:
             raise ValueError('index budget exceeded')
