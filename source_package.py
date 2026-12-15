@@ -33,6 +33,7 @@ pdf_parser_store.py pdf_parser_drill.py pdf_text_worker.py docs/PDF-PARSER-DIAGN
 knowledge_ai.py knowledge_ai_dialog.py knowledge_ai_ui_smoke.py docs/KNOWLEDGE-AI.md docs/KNOWLEDGE-AI-UI.md
 ecosystem_discovery.py ecosystem_discovery_dialog.py ecosystem_discovery_ui_smoke.py docs/ECOSYSTEM-DISCOVERY.md
 docs/V7-INTEGRATED.md
+xlsx_text.py xlsx_fixture.py docs/XLSX-INDEX.md
 docx_text.py docs/DOCX-TEXT.md docs/DOCX-INDEX.md
 text_index.py text_index_dialog.py text_index_ui_smoke.py docs/TEXT-INDEX.md docs/TEXT-INDEX-UI.md
 local_file_search.py local_search_dialog.py local_search_ui_smoke.py docs/LOCAL-FILE-SEARCH.md

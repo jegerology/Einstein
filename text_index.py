@@ -7,6 +7,7 @@ Index contains private text; keep it local and protect it like original files.
 from contextlib import closing
 import hashlib
 import docx_text
+import xlsx_text
 import os
 from pathlib import Path,PurePosixPath
 import sqlite3
@@ -19,7 +20,7 @@ MAX_DOCS=128
 MAX_FILE=128*1024
 MAX_TOTAL=4*1024*1024
 MAX_PATH=512
-EXTENSIONS={'.txt','.md','.csv','.tsv','.docx'}
+EXTENSIONS={'.txt','.md','.csv','.tsv','.docx','.xlsx'}
 
 
 def _folder(value):
@@ -106,7 +107,7 @@ def _load(root,relative,*,pdf_store=None):
             raise ValueError('unsafe source member')
     is_pdf=p.suffix.lower()=='.pdf' and pdf_store is not None
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or (p.suffix.lower() not in EXTENSIONS and not is_pdf)
-            or info.st_size>(MAX_TOTAL if is_pdf else docx_text.MAX_ARCHIVE if p.suffix.lower()=='.docx' else MAX_FILE)):
+            or info.st_size>(MAX_TOTAL if is_pdf else docx_text.MAX_ARCHIVE if p.suffix.lower()=='.docx' else xlsx_text.MAX_ARCHIVE if p.suffix.lower()=='.xlsx' else MAX_FILE)):
         raise ValueError('unsupported file')
     if is_pdf:
         from pdf_parser_store import extract_selected
@@ -116,6 +117,14 @@ def _load(root,relative,*,pdf_store=None):
         folded=_fold('\n'.join(item['text'] for item in result['pages']))
         if len(folded.encode('utf-8'))>MAX_FILE*4:
             raise ValueError('normalized PDF text budget')
+        return (relative,result['source_sha256'],folded,info.st_size)
+    if p.suffix.lower()=='.xlsx':
+        result=xlsx_text.extract(p,confirmed=True)
+        if result['status']!='extracted' or result['size_bytes']!=info.st_size or p.stat().st_mtime_ns!=info.st_mtime_ns:
+            raise ValueError('XLSX unavailable or changed; retain previous index')
+        folded=_fold(result['text'])
+        if len(folded.encode('utf-8'))>MAX_FILE*4:
+            raise ValueError('normalized XLSX text budget')
         return (relative,result['source_sha256'],folded,info.st_size)
     if p.suffix.lower()=='.docx':
         result=docx_text.extract(p,confirmed=True)

@@ -32,8 +32,8 @@ def build_dialog(parent,workspace,language='zh-CN'):
     win.transient(parent)
     win.geometry('900x560')
     frame=ttk.Frame(win,padding=12);frame.pack(fill='both',expand=True)
-    ttk.Label(frame,text=t('只索引明确选择的 UTF-8 文本和 DOCX 正文。索引含私人文本且未加密；搜索的是快照，不保证原件最新。',
-                          'Index only selected UTF-8 text files and DOCX main-body text. The local index is unencrypted; results are a snapshot, not guaranteed fresh.'),wraplength=850).pack(anchor='w')
+    ttk.Label(frame,text=t('只索引明确选择的 UTF-8 文本、DOCX 正文和 XLSX 存储值（跳过公式单元格及隐藏工作表；可包含隐藏行列）。索引含私人文本且未加密；搜索的是快照，不保证原件最新。',
+                          'Index only selected UTF-8 text, DOCX body and XLSX stored values (skip formula cells and hidden sheets; hidden rows/columns may be included). The local index is unencrypted; results are a snapshot, not guaranteed fresh.'),wraplength=850).pack(anchor='w')
     root=None
     source=None
     files=()
@@ -139,7 +139,7 @@ def build_dialog(parent,workspace,language='zh-CN'):
         nonlocal files
         if busy or source is None:
             return
-        chosen=filedialog.askopenfilenames(parent=win,initialdir=str(source),filetypes=[('Supported documents','*.txt *.md *.csv *.tsv *.docx')])
+        chosen=filedialog.askopenfilenames(parent=win,initialdir=str(source),filetypes=[('Supported documents','*.txt *.md *.csv *.tsv *.docx *.xlsx')])
         if not chosen:
             return
         try:

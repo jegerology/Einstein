@@ -11,6 +11,7 @@ from desktop_view import build_window
 from workspace_admin import initialize,DB_NAME
 import text_index_dialog
 import text_index
+import xlsx_fixture
 
 
 def smoke(confirmed=False):
@@ -28,6 +29,8 @@ def smoke(confirmed=False):
             z.writestr('[Content_Types].xml','<Types/>')
             z.writestr('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>催化 mechanism</w:t></w:r></w:p></w:body></w:document>')
         original_bytes=doc.read_bytes()
+        sheet=source/'实验.xlsx';xlsx_fixture.write(sheet)
+        sheet_bytes=sheet.read_bytes()
         (source/'unselected.txt').write_text('催化 unrelated',encoding='utf-8')
         root,_,_,notice=build_window(workspace)
         errors=[]
@@ -53,7 +56,7 @@ def smoke(confirmed=False):
             wait(root,lambda:not win._einstein_busy() and not ui['run'].instate(['disabled']),errors)
             with patch('tkinter.filedialog.askdirectory',return_value=str(source)):
                 ui['choose_source'].invoke()
-            with patch('tkinter.filedialog.askopenfilenames',return_value=(str(doc),)):
+            with patch('tkinter.filedialog.askopenfilenames',return_value=(str(doc),str(sheet))):
                 ui['choose_files'].invoke()
             with patch('tkinter.messagebox.askyesno',return_value=False):
                 ui['rebuild'].invoke()
@@ -66,9 +69,9 @@ def smoke(confirmed=False):
             ui['run'].invoke()
             wait(root,lambda:not win._einstein_busy(),errors)
             keys=ui['table'].get_children()
-            if len(keys)!=1 or ui['table'].item(keys[0],'values')[0]!='实验.docx':
+            if {ui['table'].item(key,'values')[0] for key in keys}!={'实验.docx','实验.xlsx'}:
                 raise RuntimeError('selected text result mismatch')
-            if doc.read_bytes()!=original_bytes or (workspace/DB_NAME).read_bytes()!=before:
+            if doc.read_bytes()!=original_bytes or sheet.read_bytes()!=sheet_bytes or (workspace/DB_NAME).read_bytes()!=before:
                 raise RuntimeError('source or workspace mutated')
             win.destroy()
         finally:
