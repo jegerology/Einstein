@@ -187,6 +187,10 @@ def build_window(directory,registry=None,*,model_port=11434):
             probe_button.pack_forget()
             ai_button.pack_forget()
             conversation_button.pack_forget()
+        if current_page=='ecosystem':
+            discovery_button.pack(side='left',pady=(0,6))
+        else:
+            discovery_button.pack_forget()
         if current_page=='backup':
             backup_button.pack(side='left',pady=(0,6))
         else:
@@ -324,6 +328,16 @@ def build_window(directory,registry=None,*,model_port=11434):
     text_button=ttk.Button(bar,text='文本知识库',command=open_text_index)
     text_button.pack(side='right',padx=6)
     root._einstein_text_index=text_button
+    discovery_window=None
+    def open_discovery():
+        nonlocal discovery_window
+        if discovery_window is not None and discovery_window.winfo_exists():
+            discovery_window.lift()
+            return
+        from ecosystem_discovery_dialog import build_dialog as build_discovery
+        discovery_window,_=build_discovery(root,language)
+    discovery_button=ttk.Button(actions,text='识别生态应用',command=open_discovery)
+    root._einstein_ecosystem_discovery=discovery_button
     def translate_chrome():
         root.title(tr('Einstein | 本地管理中心',language))
         title_label.configure(text=tr('Einstein 管理中心',language))
@@ -338,6 +352,7 @@ def build_window(directory,registry=None,*,model_port=11434):
         runtime_button.configure(text=tr('运行环境诊断',language))
         ai_button.configure(text='Local AI diagnostic' if language=='en' else '本地 AI 对话诊断')
         conversation_button.configure(text='AI conversations' if language=='en' else 'AI 会话与历史')
+        discovery_button.configure(text='Discover ecosystem apps' if language=='en' else '识别生态应用')
         search_button.configure(text='Local file search' if language=='en' else '本地文件搜索')
         text_button.configure(text='Text knowledge base' if language=='en' else '文本知识库')
         personal_button.configure(text='Tasks and calendar' if language=='en' else '个人待办与日历')
