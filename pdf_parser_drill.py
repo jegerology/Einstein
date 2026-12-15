@@ -7,8 +7,7 @@ from pathlib import Path
 import tempfile
 
 import runtime_bootstrap as bootstrap
-from windows_build_evidence import fetch,select,wheel_metadata
-from frozen_build import advisory_ids
+from windows_build_evidence import fetch,select,wheel_metadata,advisory_ids
 import pdf_text_worker as worker
 
 NAME='pypdf'
