@@ -93,6 +93,12 @@ def wheel_metadata(data,name,version):
                 'license_files':license_files,'nested_metadata':vendored}
 
 
+def advisory_ids(meta):
+    if type(meta.get('vulnerabilities')) is not list:
+        raise ValueError('advisory evidence unavailable')
+    return sorted(str(v['id']) for v in meta['vulnerabilities'] if not v.get('withdrawn'))
+
+
 def collect():
     entries=[]
     audited={}
