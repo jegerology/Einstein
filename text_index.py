@@ -159,6 +159,8 @@ def rebuild(directory,source,files,revision,*,confirmed=False,pdf_store=None):
     if root.is_relative_to(src) or src.is_relative_to(root):
         raise ValueError('separate source and index folders required')
     if pdf_store is not None:
+        if sum(Path(name).suffix.lower()=='.pdf' for name in files)>4:
+            raise ValueError('PDF document count budget')
         pdf_store=_folder(pdf_store)
         if any(pdf_store.is_relative_to(p) or p.is_relative_to(pdf_store) for p in (root,src)):
             raise ValueError('separate PDF parser store required')
