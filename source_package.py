@@ -29,6 +29,7 @@ task_ledger.py workbench_status.py workspace_admin.py workspace_migration.py
 docs/ARCHITECTURE-V1.md docs/ECOSYSTEM-CONTRACT-V0.1.md
 docs/RESTIC-LOCAL-ADAPTER.md docs/MIGRATION-ENVIRONMENT.md
 TRIAL-WINDOWS.txt trial.cmd
+pdf_parser_store.py pdf_parser_drill.py pdf_text_worker.py docs/PDF-PARSER-DIAGNOSTIC.md docs/PDF-PARSER-STORE.md docs/PDF-INDEX-DIAGNOSTIC.md
 docx_text.py docs/DOCX-TEXT.md docs/DOCX-INDEX.md
 text_index.py text_index_dialog.py text_index_ui_smoke.py docs/TEXT-INDEX.md docs/TEXT-INDEX-UI.md
 local_file_search.py local_search_dialog.py local_search_ui_smoke.py docs/LOCAL-FILE-SEARCH.md
