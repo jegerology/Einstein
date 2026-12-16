@@ -109,5 +109,64 @@ class WindowsTaskTests(unittest.TestCase):
                 task.query(self.name)
         with patch('windows_task_diagnostic._call',return_value=SimpleNamespace(returncode=0,stdout=b'ABSENT\n')):
             self.assertIsNone(task.query(self.name))
-        with patch('windows_task_diagnostic._call',return_value=SimpleNamespace(returncode=0,stdout=b'XML:'+base64.b64encode(raw))):
-            self.assertEqual(task.query(self.name),raw)
+        for prefix in (b'XML:',b'XML::',b'XML:2:',b'XML:00:'):
+            with self.subTest(prefix=prefix),patch('windows_task_diagnostic._call',return_value=SimpleNamespace(
+                    returncode=0,stdout=prefix+base64.b64encode(raw))),self.assertRaises(RuntimeError):
+                task.query(self.name)
+        with patch('windows_task_diagnostic._call',return_value=SimpleNamespace(returncode=0,stdout=b'XML:0:'+base64.b64encode(raw))):
+            self.assertEqual(task.query(self.name),task.NativeExport(raw,0))
+
+    def test_omitted_runlevel_requires_native_low_and_explicit_reference(self):
+        self.grant()
+        expected=self.definition()
+        root=ET.fromstring(expected)
+        principal=root.find(task.N+'Principals/'+task.N+'Principal')
+        principal.remove(principal.find(task.N+'RunLevel'))
+        raw=ET.tostring(root,encoding='utf-8')
+        self.assertFalse(task.validate_export(raw,expected))
+        self.assertTrue(task.validate_export(task.NativeExport(raw,0),expected))
+        self.assertFalse(task.validate_export(task.NativeExport(raw,0),raw))
+        for level in (1,None,False,'0'):
+            self.assertFalse(task.validate_export(task.NativeExport(raw,level),expected))
+        for tag in ('UserId','LogonType'):
+            node=principal.find(task.N+tag)
+            principal.remove(node)
+            self.assertFalse(task.validate_export(task.NativeExport(ET.tostring(root),0),expected))
+            principal.append(node)
+
+    def test_unsafe_or_ambiguous_runlevel_blocks_run_and_deletion(self):
+        self.grant()
+        expected=self.definition()
+        for values,level in [((),1),(('LeastPrivilege',),1),(('HighestAvailable',),0),
+                             (('',),0),(('0',),0),(('LeastPrivilege','LeastPrivilege'),0)]:
+            root=ET.fromstring(expected)
+            principal=root.find(task.N+'Principals/'+task.N+'Principal')
+            principal.remove(principal.find(task.N+'RunLevel'))
+            for value in values:
+                ET.SubElement(principal,task.N+'RunLevel').text=value
+            observed=task.NativeExport(ET.tostring(root),level)
+            with self.subTest(values=values,level=level),patch.object(task,'query',return_value=observed),patch.object(task,'_task') as call:
+                self.assertEqual(task.trigger(self.name,expected,confirmed=True)['status'],'conflict')
+                self.assertEqual(task.remove(self.name,expected,confirmed=True)['mismatches'],['Principal/RunLevel'])
+                call.assert_not_called()
+
+    def test_native_omission_registration_trigger_and_cleanup(self):
+        import base64
+        from types import SimpleNamespace
+        self.grant()
+        expected=self.definition()
+        self.xml.write_bytes(expected)
+        root=ET.fromstring(expected)
+        principal=root.find(task.N+'Principals/'+task.N+'Principal')
+        principal.remove(principal.find(task.N+'RunLevel'))
+        absent=SimpleNamespace(returncode=0,stdout=b'ABSENT\r\n')
+        found=SimpleNamespace(returncode=0,stdout=b'XML:0:'+base64.b64encode(ET.tostring(root)))
+        ok=SimpleNamespace(returncode=0)
+        with patch.object(task,'_call',side_effect=[absent,ok,found,found,ok,found,ok,absent]) as call:
+            result=task.register(self.name,self.xml,expected,confirmed=True)
+            self.assertEqual(result['status'],'registered')
+            self.assertEqual(result['run_level_source'],'com-only')
+            self.assertEqual(task.trigger(self.name,expected,confirmed=True)['status'],'triggered')
+            self.assertEqual(task.remove(self.name,expected,confirmed=True)['status'],'removed')
+        self.assertEqual([c.args[1][0] for c in call.call_args_list if c.args[0]=='schtasks.exe'],
+                         ['/Create','/Run','/Delete'])

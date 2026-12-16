@@ -27,6 +27,7 @@ def drill(executable,*,confirmed=False):
         policy.configure_background(store,p['revision'],enabled=True,confirmed=True)
         xml=task.task_xml(name,exe,store,task.current_sid(),digest,confirmed=True)
         path=base/'task.xml';path.write_bytes(xml)
+        registration=None
         try:
             registration=task.register(name,path,xml,confirmed=True)
             if registration['status']!='registered':
@@ -70,8 +71,9 @@ def drill(executable,*,confirmed=False):
                 else:
                     raise RuntimeError('diagnostic background revocation unconfirmed')
             finally:
-                observed=task.query(name)
-                if observed is not None:
+                # Even an identical pre-existing task belongs to someone else.
+                conflict=registration is not None and registration['status']=='conflict'
+                if not conflict and task.query(name) is not None:
                     result=task.remove(name,xml,confirmed=True)
                     if result['status']!='removed':
                         print(json.dumps({'cleanup':result},sort_keys=True),flush=True)
@@ -79,6 +81,7 @@ def drill(executable,*,confirmed=False):
         if task.query(name) is not None:
             raise RuntimeError('generated task still present')
     return {'status':'passed','scope':'generated-native-task-scheduler','actual_registration':True,
+            'run_level_source':registration['run_level_source'],
             'actual_worker_claim':True,'consent_revoked':True,'duplicate_registration_held':True,
             'cleanup_confirmed':True,'automatic_trigger':False,'production_registration':False}
 

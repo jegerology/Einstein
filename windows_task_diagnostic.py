@@ -5,6 +5,7 @@ interactive user and least privilege. No passwords or elevation. Requires a
 reviewed exact frozen bundle in trusted same-user local scratch storage.
 """
 import base64
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -12,7 +13,6 @@ from pathlib import Path
 import re
 import stat
 import subprocess
-import time
 import xml.etree.ElementTree as ET
 
 import runtime_policy
@@ -155,10 +155,27 @@ def _duration(value):
     return h*3600+minutes*60+seconds
 
 
+@dataclass(frozen=True)
+class NativeExport:
+    xml: bytes
+    run_level: int
+
+
+def _least_privilege(principal,*,allow_omission=False):
+    levels=principal.findall(N+'RunLevel')
+    if not levels:
+        return allow_omission
+    return (len(levels)==1 and not len(levels[0]) and not levels[0].attrib
+            and levels[0].text=='LeastPrivilege')
+
+
 def export_mismatches(raw,expected):
     """Return field names only; never log task paths, account or argument text."""
+    native=isinstance(raw,NativeExport)
+    if native and (type(raw.run_level) is not int or raw.run_level!=0):
+        return ['Principal/RunLevel']
     try:
-        actual,wanted=_parse(raw),_parse(expected)
+        actual,wanted=_parse(raw.xml if native else raw),_parse(expected)
     except (ValueError,UnicodeError,ET.ParseError):
         return ['XML']
     if actual.tag!=N+'Task' or wanted.tag!=N+'Task':
@@ -171,7 +188,11 @@ def export_mismatches(raw,expected):
     else:
         # Principal IDs are references internal to the XML, not user identity.
         # Accept a normalized ID only when the action context still binds to it.
-        for tag in ('UserId','LogonType','RunLevel'):
+        # Windows may omit RunLevel. Only an independent COM reading of
+        # TASK_RUNLEVEL_LUA (0) permits that omission in the native export.
+        if not _least_privilege(pb) or not _least_privilege(pa,allow_omission=native):
+            errors.append('Principal/RunLevel')
+        for tag in ('UserId','LogonType'):
             x,y=_one(pa,tag),_one(pb,tag)
             if x is None or y is None or x.text!=y.text:
                 errors.append('Principal/'+tag)
@@ -246,7 +267,7 @@ def _task(name,args):
 
 
 def query(name):
-    """Return exact named task XML, or None only after successful enumeration.
+    """Return native XML and configured run level, or confirmed absence.
 
     A failed schtasks query is ambiguous (absent, denied, service error).
     Use the native COM service in a fixed noninteractive PowerShell reader.
@@ -262,7 +283,10 @@ def query(name):
         "if($tasks.Count -gt 10000){throw 'task budget'};"
         "$match=@($tasks|Where-Object {$_.Name -ieq '"+name+"'});"
         "if($match.Count -eq 0){[Console]::WriteLine('ABSENT')}"
-        "elseif($match.Count -eq 1){[Console]::WriteLine('XML:'+"
+        "elseif($match.Count -eq 1){"
+        "$level=$match[0].Definition.Principal.RunLevel;"
+        "if($null -eq $level){throw 'run level unavailable'};"
+        "[Console]::WriteLine('XML:'+[string]$level+':'+"
         "[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($match[0].Xml)))}"
         "else{throw 'task identity conflict'}")
     r=_call('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-Command',script])
@@ -271,15 +295,15 @@ def query(name):
     value=r.stdout.strip()
     if value==b'ABSENT':
         return None
-    if not value.startswith(b'XML:'):
+    if not value.startswith((b'XML:0:',b'XML:1:')):
         raise RuntimeError('unexpected native task query output')
     try:
-        raw=base64.b64decode(value[4:],validate=True)
+        raw=base64.b64decode(value[6:],validate=True)
     except ValueError as exc:
         raise RuntimeError('invalid native task query encoding') from exc
     if not raw or len(raw)>65536:
         raise RuntimeError('native task XML budget')
-    return raw
+    return NativeExport(raw,int(value[4:5]))
 
 
 def register(name,xml_path,expected,*,confirmed=False):
@@ -296,7 +320,11 @@ def register(name,xml_path,expected,*,confirmed=False):
         return {'status':'registration-unconfirmed'}
     observed=query(name)
     errors=export_mismatches(observed,expected) if observed is not None else ['Query']
-    return {'status':'registered' if not errors else 'registration-unconfirmed','mismatches':errors}
+    result={'status':'registered' if not errors else 'registration-unconfirmed','mismatches':errors}
+    if not errors and isinstance(observed,NativeExport):
+        principal=_parse(observed.xml).find(N+'Principals/'+N+'Principal')
+        result['run_level_source']='com-only' if principal.find(N+'RunLevel') is None else 'com-and-xml'
+    return result
 
 
 def trigger(name,expected,*,confirmed=False):
