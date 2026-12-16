@@ -12,6 +12,21 @@ import windows_task_diagnostic as task
 from instance_guard import InstanceUnavailable
 
 
+def _revoke(store):
+    """Block further claims even if the worker still holds an active claim."""
+    for _ in range(20):
+        try:
+            state=policy.read(store)
+            result=policy.configure_background(store,state['revision'],enabled=False,confirmed=True)
+            if (result['status'] in ('recorded','unchanged')
+                    and not policy.background_status(store)['background_authorized']):
+                return
+        except InstanceUnavailable:
+            pass
+        time.sleep(.1)
+    raise RuntimeError('diagnostic background revocation unconfirmed')
+
+
 def drill(executable,*,confirmed=False):
     if confirmed is not True:
         raise ValueError('explicit generated diagnostic required')
@@ -24,11 +39,12 @@ def drill(executable,*,confirmed=False):
         installed_runtime.initialize(store,confirmed=True)
         p=policy.initialize(store,confirmed=True)
         p=policy.configure(store,p['revision'],mode='offline',interval=3600,confirmed=True)['policy']
-        policy.configure_background(store,p['revision'],enabled=True,confirmed=True)
-        xml=task.task_xml(name,exe,store,task.current_sid(),digest,confirmed=True)
-        path=base/'task.xml';path.write_bytes(xml)
+        sid=task.current_sid()
         registration=None
         try:
+            policy.configure_background(store,p['revision'],enabled=True,confirmed=True)
+            xml=task.task_xml(name,exe,store,sid,digest,confirmed=True)
+            path=base/'task.xml';path.write_bytes(xml)
             registration=task.register(name,path,xml,confirmed=True)
             if registration['status']!='registered':
                 print(json.dumps({'registration':registration},sort_keys=True),flush=True)
@@ -52,28 +68,13 @@ def drill(executable,*,confirmed=False):
                 raise RuntimeError('scheduled worker did not finish durable claim')
             if p['revision']!=4:
                 raise RuntimeError('unexpected worker revision')
-            policy.configure_background(store,p['revision'],enabled=False,confirmed=True)
-            if policy.background_status(store)['background_authorized']:
-                raise RuntimeError('revocation not persisted')
         finally:
-            # Fail closed even if native registration or export validation fails.
-            # Revocation does not forcibly interrupt a claim already in flight.
             try:
-                for _ in range(20):
-                    try:
-                        state=policy.read(store)
-                        revoked=policy.configure_background(store,state['revision'],enabled=False,confirmed=True)
-                        if revoked['status'] in ('recorded','unchanged'):
-                            break
-                    except InstanceUnavailable:
-                        pass
-                    time.sleep(.1)
-                else:
-                    raise RuntimeError('diagnostic background revocation unconfirmed')
+                _revoke(store)
             finally:
-                # Even an identical pre-existing task belongs to someone else.
-                conflict=registration is not None and registration['status']=='conflict'
-                if not conflict and task.query(name) is not None:
+                # Never infer ownership from the task name or XML alone.
+                # remove() checks the live definition again before deleting.
+                if registration is not None and registration.get('created') is True:
                     result=task.remove(name,xml,confirmed=True)
                     if result['status']!='removed':
                         print(json.dumps({'cleanup':result},sort_keys=True),flush=True)

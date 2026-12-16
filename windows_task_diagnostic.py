@@ -317,10 +317,16 @@ def register(name,xml_path,expected,*,confirmed=False):
     # No /F: never overwrite an existing task.
     r=_task(name,['/Create','/XML',str(p)])
     if r.returncode:
-        return {'status':'registration-unconfirmed'}
-    observed=query(name)
+        return {'status':'registration-unconfirmed','created':False}
+    # Preserve the successful /Create receipt even if the verification
+    # service is temporarily unavailable. Cleanup must re-read the definition.
+    try:
+        observed=query(name)
+    except (OSError,RuntimeError,subprocess.SubprocessError,ValueError):
+        return {'status':'registration-unconfirmed','created':True,'mismatches':['Query']}
     errors=export_mismatches(observed,expected) if observed is not None else ['Query']
-    result={'status':'registered' if not errors else 'registration-unconfirmed','mismatches':errors}
+    result={'status':'registered' if not errors else 'registration-unconfirmed',
+            'created':True,'mismatches':errors}
     if not errors and isinstance(observed,NativeExport):
         principal=_parse(observed.xml).find(N+'Principals/'+N+'Principal')
         result['run_level_source']='com-only' if principal.find(N+'RunLevel') is None else 'com-and-xml'
